@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="القسم الداخلي">
 <title>القسم الداخلي</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
 :root{--bg:#f6f3ec;--card:#fff;--tx:#1f2a24;--mu:#6b756e;--pr:#1f6b4f;--pt:#fff;--bd:#ddd6c6;--wa:#b4531a;--er:#b3261e;--ex:#2457a6;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a17;--card:#1d2621;--tx:#e8eee9;--mu:#9aa7a0;--pr:#4fb88a;--pt:#0b1510;--bd:#2f3b34;--wa:#e0914f;--er:#f2766d;--ex:#8ab4ff;color-scheme:dark}}
@@ -41,6 +42,7 @@ input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1
 .ex{color:var(--ex)}.mn{width:72px}details summary{font-size:20px;cursor:pointer}
 .tb{width:100%;border-collapse:collapse;font-size:16px}.tb th,.tb td{border:1px solid var(--bd);padding:4px 6px;text-align:right}.tb th{background:var(--bg)}
 @media print{header,nav,.np{display:none!important}body{background:#fff;color:#000}.card{border:0}.tb th{background:#eee}.tb td,.tb th{border-color:#000}}
+.qr{background:#fff;padding:6px;display:inline-block}.qr svg{display:block}
 </style>
 </head>
 <body>
@@ -103,31 +105,32 @@ function res(){
   return `<div class="card"><h2>إضافة طلبة</h2><div class="f"><select id="sx">${SX.map(x=>`<option>${x}</option>`).join('')}</select><select id="ct">${CT.map(x=>`<option>${x}</option>`).join('')}</select><select id="lv"><option value="">المستوى (للمصنفين)</option>${LV.map(x=>`<option>${x}</option>`).join('')}</select></div>
   <textarea id="nl" rows="4" placeholder="اكتب اسم كل طالب في سطر مستقل، ويمكن إضافة عدد منهم دفعة واحدة"></textarea>
   <p><button class="b" onclick="addRes()">إضافة</button> <button class="b s" onclick="autoT()">توزيع الموائد تلقائيًا</button></p>
-  <div class="mu">يُوزَّع كل طالب تلقائيًا على مرقد بحسب جنسه. اضغط اسم الطالب لتعديل معلوماته (المرقد، الطاولة، الكرسي، الولي...).</div></div>
+  <div class="mu">اضغط اسم الطالب لتعديل معلوماته: رقم المرقد (السرير)، الطاولة، الكرسي، الولي، الصورة...</div></div>
   <div class="card"><div class="f"><input placeholder="بحث..." value="${esc(q)}" oninput="q=this.value;$('#rows').innerHTML=rows()"><select onchange="fc=this.value;$('#rows').innerHTML=rows()"><option value="">الكل</option><option${fc==='مصنف'?' selected':''}>مصنف</option><option${fc==='غير مصنف'?' selected':''}>غير مصنف</option></select></div><div id="rows">${rows()}</div></div>`;
 }
 function rows(){
   const l=db.res.filter(r=>(r.name+(r.lv||'')).includes(q)&&(!fc||ctO(r)===fc));
   if(!l.length)return '<div class="mu">لا يوجد طلبة.</div>';
   return l.map(r=>{const rm=db.rooms.find(x=>x.id===r.room),a=absn(r.id);
-  return `<div style="border-bottom:1px dashed var(--bd);padding:6px 0"><div style="cursor:pointer" onclick="ed=ed==='${r.id}'?'':'${r.id}';render()"><b>${esc(r.name)}</b> <span class="mu">${sxO(r)==='ذكر'?'♂':'♀'} ${ctO(r)}${r.lv?' · '+r.lv:''} · مرقد ${rm?esc(rm.name):'—'} سرير ${r.bd||'—'} · طاولة ${r.tb||'—'} كرسي ${r.ch||'—'}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</div>${ed===r.id?edit(r):''}</div>`}).join('');
+  return `<div style="border-bottom:1px dashed var(--bd);padding:6px 0"><div style="cursor:pointer" onclick="ed=ed==='${r.id}'?'':'${r.id}';render()"><b>${esc(r.name)}</b> <span class="mu">${sxO(r)==='ذكر'?'♂':'♀'} ${ctO(r)}${r.lv?' · '+r.lv:''} · مرقد ${r.bd||'—'} · طاولة ${r.tb||'—'} كرسي ${r.ch||'—'}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</div>${ed===r.id?edit(r):''}</div>`}).join('');
 }
 function edit(r){
   const T=TB[sxO(r)];
   return `<div class="f" style="margin-top:6px"><input value="${esc(r.name)}" onchange="upd('${r.id}','name',this.value)"><select onchange="upd('${r.id}','cat',this.value)">${CT.map(x=>`<option${ctO(r)===x?' selected':''}>${x}</option>`).join('')}</select>
   <select onchange="upd('${r.id}','lv',this.value)"><option value="">المستوى</option>${LV.map(x=>`<option${r.lv===x?' selected':''}>${x}</option>`).join('')}</select>
-  <select onchange="upd('${r.id}','room',this.value)"><option value="">المرقد</option>${db.rooms.filter(x=>!x.sx||x.sx===sxO(r)).map(x=>`<option value="${x.id}"${r.room===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+  
   <select onchange="upd('${r.id}','tb',this.value)"><option value="">الطاولة</option>${Array.from({length:T},(_,i)=>`<option${+r.tb===i+1?' selected':''}>${i+1}</option>`).join('')}</select>
-  <input type="number" min="1" placeholder="رقم السرير" value="${r.bd||''}" onchange="upd('${r.id}','bd',this.value)"><input type="number" min="1" placeholder="كرسي الطاولة" value="${r.ch||''}" onchange="upd('${r.id}','ch',this.value)">
-  <input placeholder="اسم الولي" value="${esc(r.gn||'')}" onchange="upd('${r.id}','gn',this.value)"><input type="tel" placeholder="هاتف الولي" value="${esc(r.ph||'')}" onchange="upd('${r.id}','ph',this.value)"><input placeholder="الأصل (الدوار / الإقليم)" value="${esc(r.og||'')}" onchange="upd('${r.id}','og',this.value)"></div><button class="b s" onclick="card('s','${r.id}')">بطاقة الطالب</button> <button class="b d" onclick="del('res','${r.id}',this)">حذف</button>`;
+  <input type="number" min="1" placeholder="رقم المرقد (السرير)" value="${r.bd||''}" onchange="upd('${r.id}','bd',this.value)"><input type="number" min="1" placeholder="كرسي الطاولة" value="${r.ch||''}" onchange="upd('${r.id}','ch',this.value)">
+  <input placeholder="اسم الولي" value="${esc(r.gn||'')}" onchange="upd('${r.id}','gn',this.value)"><input type="tel" placeholder="هاتف الولي" value="${esc(r.ph||'')}" onchange="upd('${r.id}','ph',this.value)"><input placeholder="الأصل (الدوار / الإقليم)" value="${esc(r.og||'')}" onchange="upd('${r.id}','og',this.value)"></div><label class="mu">الصورة: <input type="file" accept="image/*" onchange="photo('${r.id}',this)"></label> <button class="b s" onclick="card('s','${r.id}')">بطاقة الطالب</button> <button class="b d" onclick="del('res','${r.id}',this)">حذف</button>`;
 }
 const nextBed=rm=>{const u=new Set(db.res.filter(x=>x.room===rm.id&&x.bd).map(x=>+x.bd));for(let b=1;b<=rm.cap;b++)if(!u.has(b))return b;return ''};
 function upd(id,k,v){const r=db.res.find(x=>x.id===id);if(r){v=String(v).trim();if(k==='room'){const rm=db.rooms.find(x=>x.id===v);r.room=v;r.bd=rm?nextBed(rm):''}else r[k]=(k==='ch'||k==='tb'||k==='bd')?(parseInt(v)||''):v;save();render()}}
+function photo(id,inp){const f=inp.files[0],r=db.res.find(x=>x.id===id);if(!f||!r)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=240;c.height=300;const x=c.getContext('2d'),k=Math.max(240/im.width,300/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,(240-w)/2,(300-h)/2,w,h);r.pic=c.toDataURL('image/jpeg',.7);save();render()};im.src=URL.createObjectURL(f)}
 function card(k,id){rv.t='card';rv.ck=k;rv.cid=id;rv.v='';go('rep')}
 function addRes(){
   const L=$('#nl').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length)return;
   const sx=$('#sx').value,cat=$('#ct').value,lv=cat==='مصنف'?$('#lv').value:'';
-  L.forEach(name=>{const r=free(sx);db.res.push({id:uid(),name,sx,cat,lv,room:r?r.id:'',bd:r?nextBed(r):'',tb:'',ch:'',d:today()})});
+  L.forEach(name=>db.res.push({id:uid(),name,sx,cat,lv,bd:'',tb:'',ch:'',d:today()}));
   save();render();
 }
 function autoT(){
@@ -149,7 +152,7 @@ function att(){
   if(!db.att[adate]){db.att[adate]={};save()}
   const L=db.res.filter(r=>!af||ctO(r)===af),c={};ST.forEach(x=>c[x]=0);L.forEach(r=>c[st(r.id,adate)]++);
   return `<div class="card"><h2>الحضور والغياب</h2><div class="f"><input type="date" value="${adate}" onchange="adate=this.value||today();render()"><select onchange="af=this.value;render()"><option value="">كل الطلبة</option><option${af==='مصنف'?' selected':''}>مصنف</option><option${af==='غير مصنف'?' selected':''}>غير مصنف</option></select></div>
-  <button class="b s" onclick="allP()">الكل حاضر</button><p class="mu">${ST.map(x=>x+': '+c[x]).join(' · ')}<br>الافتراضي «حاضر»، ويُحفظ كل شيء تلقائيًا.</p>
+  <button class="b s" onclick="allP()">الكل حاضر</button><p class="mu">${ST.map(x=>x+': '+c[x]).join(' · ')}<br>الافتراضي «حاضر»، ويُحفظ كل شيء تلقائيًا.</p>${L.some(r=>st(r.id,adate)!=='حاضر')?`<div class="card"><b>غير الحاضرين:</b> ${L.filter(r=>st(r.id,adate)!=='حاضر').map(r=>esc(r.name)+' ('+st(r.id,adate)+(db.rs[adate+'|'+r.id]?' · '+esc(db.rs[adate+'|'+r.id]):'')+')').join('، ')}</div>`:''}
   ${L.length?L.map(r=>arow(r.id,r.name+' '+(sxO(r)==='ذكر'?'♂':'♀'))).join(''):'<div class="mu">أضف الطلبة أولًا.</div>'}</div>`;
 }
 const arow=(id,label)=>{const s=st(id,adate);return `<div class="row"><span>${esc(label)}</span><select onchange="setA('${id}',this.value)">${ST.map(x=>`<option${s===x?' selected':''}>${x}</option>`).join('')}</select>${s!=='حاضر'?`<input placeholder="السبب" value="${esc(db.rs[adate+'|'+id]||'')}" onchange="setR('${id}',this.value)">`:''}</div>`};
@@ -157,14 +160,9 @@ function setA(id,v){db.att[adate]=db.att[adate]||{};db.att[adate][id]=v;save();r
 function setR(id,v){db.rs[adate+'|'+id]=v.trim();save()}
 function allP(){db.att[adate]=db.att[adate]||{};db.res.filter(r=>!af||ctO(r)===af).forEach(r=>delete db.att[adate][r.id]);save();render()}
 function rooms(){
-  return `<div class="card"><h2>إضافة مرقد</h2><div class="f"><input id="rn" placeholder="رقم / اسم المرقد"><select id="rs">${SX.map(x=>`<option>${x}</option>`).join('')}</select><input id="rc" type="number" min="1" placeholder="عدد الأسرّة" value="32"></div><button class="b" onclick="addRoom()">إضافة وتوزيع الطلبة تلقائيًا</button></div>
-  ${db.rooms.map(r=>{const m=db.res.filter(x=>x.room===r.id);return `<div class="card"><div class="row"><b>مرقد ${esc(r.name)} · ${r.sx||''} <span class="${m.length>=r.cap?'er':'mu'}">${m.length}/${r.cap}</span></b><button class="b d" onclick="del('room','${r.id}',this)">حذف</button></div><div class="mu">${m.slice().sort((a,b)=>(a.bd||99)-(b.bd||99)).map(x=>(x.bd?x.bd+'. ':'')+esc(x.name)).join('، ')||'شاغر'}</div></div>`}).join('')}
-  ${SX.map(s=>`<details class="card"><summary><b>موائد ${s==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${TB[s]} طاولات</span></summary>${Array.from({length:TB[s]},(_,i)=>{const l=db.res.filter(r=>sxO(r)===s&&+r.tb===i+1).sort((a,b)=>a.ch-b.ch);return `<div class="row"><b>طاولة ${i+1}</b><span class="mu">${l.map(r=>r.ch+'. '+esc(r.name)).join('، ')||'—'}</span></div>`}).join('')}</details>`).join('')}`;
-}
-function addRoom(){
-  const name=$('#rn').value.trim(),cap=parseInt($('#rc').value)||0,sx=$('#rs').value;if(!name||cap<1)return;
-  db.rooms.push({id:uid(),name,cap,sx});
-  db.res.filter(r=>!r.room).forEach(r=>{const f=free(sxO(r));if(f){r.room=f.id;r.bd=nextBed(f)}});save();render();
+  return SX.map(s=>{const L=db.res.filter(r=>sxO(r)===s).sort((a,b)=>(a.bd||9999)-(b.bd||9999)),dup=L.filter(r=>r.bd&&L.some(x=>x!==r&&x.bd===r.bd)),nb=L.filter(r=>!r.bd).length;
+  return `<details class="card"><summary><b>مراقد ${s==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${L.length} طالبًا${nb?' · '+nb+' بلا رقم':''}</span>${dup.length?` <span class="er">${dup.length} رقم مكرر</span>`:''}</summary>${L.map(r=>`<div class="row"><span>${r.bd?r.bd+' · ':''}${esc(r.name)}</span><span class="${dup.includes(r)?'er':'mu'}">${dup.includes(r)?'رقم مكرر':ctO(r)}</span></div>`).join('')||'<div class="mu">لا أحد.</div>'}</details>`}).join('')
+  +SX.map(s=>`<details class="card"><summary><b>موائد ${s==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${TB[s]} طاولات</span></summary>${Array.from({length:TB[s]},(_,i)=>{const l=db.res.filter(r=>sxO(r)===s&&+r.tb===i+1).sort((a,b)=>a.ch-b.ch);return `<div class="row"><b>طاولة ${i+1}</b><span class="mu">${l.map(r=>r.ch+'. '+esc(r.name)).join('، ')||'—'}</span></div>`}).join('')}</details>`).join('');
 }
 let wsel='';
 function stf(){
@@ -206,23 +204,30 @@ function addM(){const q=parseFloat($('#mq').value);if(!(q>0))return;const t=$('#
 
 const RT=[['a1','غياب المصنفين'],['a2','غياب غير المصنفين'],['sf','متابعة العاملين'],['out','الصادر'],['in','الوارد']];
 const cs=(L,v)=>ST.map(x=>x+' '+L.filter(r=>st(r.id,v)===x).length).join(' · ');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const streak=(id,v)=>{let n=0,d=new Date(v+'T12:00:00');for(;;){const x=(db.att[iso(d)]||{})[id];if(x&&x!=='حاضر'){n++;d.setDate(d.getDate()-1)}else break}return n};
+const qrSvg=t=>{try{if(qrcode.stringToBytesFuncs&&qrcode.stringToBytesFuncs['UTF-8'])qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag(3,0)}catch(e){return '<div class="mu">تعذّر إنشاء الرمز، افتح التطبيق مرة مع الإنترنت.</div>'}};
+const lnk=x=>location.origin+location.pathname+'#'+x;
+const topBox=(l,q)=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:10px 0">${l}<div class="qr">${q}</div></div>`;
+const sTop=r=>topBox(r.pic?`<img src="${r.pic}" style="width:110px;height:140px;object-fit:cover;border:1px solid #888">`:`<div class="mu" style="width:110px;height:140px;border:1px dashed #888;display:flex;align-items:center;justify-content:center">الصورة</div>`,qrSvg([db.inst||'','بطاقة طالب','الاسم: '+r.name,'الفئة: '+sxO(r)+' · '+ctO(r)+(r.lv?' · '+r.lv:''),'رقم المرقد: '+(r.bd||'—'),'الطاولة: '+(r.tb||'—')+' · الكرسي: '+(r.ch||'—'),'الولي: '+((r.gn||'')+' '+(r.ph||'')).trim(),lnk('s='+r.id)].join('\n')));
+const iTop=i=>topBox('<div></div>',qrSvg([db.inst||'','بطاقة مادة','المادة: '+i.name,'الوجبة: '+(i.meal||''),'الكمية يوم '+today()+': '+qty(i)+' '+i.u,'حد التنبيه: '+i.min,lnk('i='+i.id)].join('\n')));
 function rdoc(){
   const v=rvv(),T={a1:['تقرير الغياب (المصنفون)','إلى السيد الحارس العام الخارجي'],a2:['تقرير الغياب (غير المصنفين)','إلى السيد المدير'],sf:[rv.one?'تقرير عن عمل ناقص':'تقرير متابعة أعمال العاملين'+(rv.role?' · '+rv.role:''),''],out:['تقرير الصادر '+(rv.p==='d'?'اليومي':'الشهري'),''],in:['تقرير الوارد '+(rv.p==='d'?'اليومي':'الشهري'),''],card:[rv.ck==='s'?'بطاقة الطالب':'بطاقة المخزون','']}[rv.t],sec=[];
-  if(rv.t==='card'){
+  let top='';if(rv.t==='card'){
     if(rv.ck==='s'){const r=db.res.find(x=>x.id===rv.cid)||{},rm=db.rooms.find(x=>x.id===r.room),A=Object.keys(db.att).sort().filter(d=>db.att[d][r.id]&&db.att[d][r.id]!=='حاضر');
-      sec.push({h:'المعلومات',H:['البيان','القيمة'],B:[['الاسم',r.name],['الجنس',sxO(r)],['الفئة',ctO(r)],['المستوى',r.lv||''],['المرقد',rm?rm.name:''],['رقم السرير',r.bd||''],['الطاولة',r.tb||''],['كرسي الطاولة',r.ch||''],['اسم الولي',r.gn||''],['هاتف الولي',r.ph||''],['الأصل',r.og||''],['تاريخ التسجيل',r.d||'']]});
-      sec.push({h:'سجل الغياب',e:'لا غياب مسجل',n:'عدد الأيام: '+A.length,H:['التاريخ','الحالة','السبب'],B:A.map(d=>[d,db.att[d][r.id],db.rs[d+'|'+r.id]||''])})}
+      sec.push({h:'المعلومات',H:['البيان','القيمة'],B:[['الاسم',r.name],['الجنس',sxO(r)],['الفئة',ctO(r)],['المستوى',r.lv||''],['رقم المرقد (السرير)',r.bd||''],['الطاولة',r.tb||''],['كرسي الطاولة',r.ch||''],['اسم الولي',r.gn||''],['هاتف الولي',r.ph||''],['الأصل',r.og||''],['تاريخ التسجيل',r.d||'']]});
+      sec.push({h:'سجل الغياب',e:'لا غياب مسجل',n:'عدد الأيام: '+A.length,H:['التاريخ','الحالة','السبب'],B:A.map(d=>[d,db.att[d][r.id],db.rs[d+'|'+r.id]||''])});top=sTop(r)}
     else{const i=db.items.find(x=>x.id===rv.cid)||{id:'',name:'؟',u:'',min:0},d=dl(i);let b=0;
       sec.push({h:'المعلومات',H:['البيان','القيمة'],B:[['السلعة',i.name],['الوجبة',i.meal||''],['الوحدة',i.u],['الكمية الحالية',qty(i)+' '+i.u],['حد التنبيه',i.min],['تُخزَّن أكثر من سنة',i.dur?'نعم':'لا'],['متوسط الصادر الشهري',mo(i)+' '+i.u],['تكفي',d!==null?d+' يوم':'—']]});
-      sec.push({h:'سجل الحركات',e:'لا حركات',H:['التاريخ','الساعة','النوع','الكمية','المورد / الزبون أو ملاحظة','الرصيد'],B:db.mv.filter(m=>m.item===i.id).sort((a,b2)=>(a.d+(a.t||'')).localeCompare(b2.d+(b2.t||''))).map(m=>{b+=m.type==='in'?m.q:-m.q;return[m.d,m.t||'',m.type==='in'?'وارد':'صادر',m.q,m.n||'',b]})})}
+      sec.push({h:'سجل الحركات',e:'لا حركات',H:['التاريخ','الساعة','النوع','الكمية','المورد / الزبون أو ملاحظة','الرصيد'],B:db.mv.filter(m=>m.item===i.id).sort((a,b2)=>(a.d+(a.t||'')).localeCompare(b2.d+(b2.t||''))).map(m=>{b+=m.type==='in'?m.q:-m.q;return[m.d,m.t||'',m.type==='in'?'وارد':'صادر',m.q,m.n||'',b]})});top=iTop(i)}
   }else if(rv.t==='a1'||rv.t==='a2'){const c=rv.t==='a1'?'مصنف':'غير مصنف';
     SX.forEach(s=>{const L=db.res.filter(r=>sxO(r)===s&&ctO(r)===c),Z=L.filter(r=>st(r.id,v)!=='حاضر');
-    sec.push({h:s==='ذكر'?'الذكور':'الإناث',e:'لا غياب',n:`العدد ${L.length} · `+cs(L,v),H:['#','الاسم','المستوى','الحالة','السبب'],B:Z.map((r,i)=>[i+1,r.name,r.lv||'',st(r.id,v),st(r.id,v)==='حاضر'?'':(db.rs[v+'|'+r.id]||'')])})})}
+    sec.push({h:s==='ذكر'?'الذكور':'الإناث',e:'لا غياب',n:`العدد ${L.length} · `+cs(L,v),H:['#','الاسم','المستوى','رقم المرقد','الحالة','السبب','أيام متتالية','الولي / الهاتف'],B:Z.map((r,i)=>[i+1,r.name,r.lv||'',r.bd||'',st(r.id,v),db.rs[v+'|'+r.id]||'',streak(r.id,v),((r.gn||'')+' '+(r.ph||'')).trim()])})})}
   else if(rv.t==='sf'){const W=db.wr.filter(w=>rv.one?w.id===rv.one:(w.d.startsWith(v)&&(!rv.role||w.role===rv.role))).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
     sec.push({h:'',e:'لا توجد تقارير في هذه الفترة',n:'عدد التقارير: '+W.length,H:['#','التاريخ','الساعة','الاسم','الفئة','العمل الناقص','المطلوب'],B:W.map((w,k)=>[k+1,w.d,w.t,w.nm,w.role,w.w,w.a||''])})}
   else{const R=db.mv.filter(m=>m.type===rv.t&&m.d.startsWith(v)).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||''))),g=m=>db.items.find(x=>x.id===m.item)||{name:'؟',u:'',meal:''};
     sec.push({h:'',n:'',H:rv.t==='in'?['التاريخ','الساعة','المورد / الزبون','السلعة','الوجبة','الكمية']:['التاريخ','الساعة','السلعة','الوجبة','الكمية','ملاحظة'],B:R.map(m=>{const i=g(m);return rv.t==='in'?[m.d,m.t||'',m.n||'',i.name,i.meal||'',m.q+' '+i.u]:[m.d,m.t||'',i.name,i.meal||'',m.q+' '+i.u,m.n||'']})})}
-  const html=`<h2 style="text-align:center;margin:0">${esc(db.inst||'')}</h2><h3 style="text-align:center">${T[0]}</h3><div style="text-align:center">${T[1]?T[1]+' · ':''}التاريخ: ${v}</div>`+sec.map(x=>`${x.h?`<h3>${x.h}</h3>`:''}${x.n?`<div class="mu">${x.n}</div>`:''}${x.B.length?`<div style="overflow-x:auto"><table class="tb"><tr>${x.H.map(h=>`<th>${h}</th>`).join('')}</tr>${x.B.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`:`<div class="mu">${x.e||'لا توجد بيانات.'}</div>`}`).join('')+`<p style="margin-top:24px">الحارس العام الداخلي: ........................ (التوقيع)</p>`;
+  const html=`<h2 style="text-align:center;margin:0">${esc(db.inst||'')}</h2><h3 style="text-align:center">${T[0]}</h3><div style="text-align:center">${T[1]?T[1]+' · ':''}التاريخ: ${v}</div>`+top+sec.map(x=>`${x.h?`<h3>${x.h}</h3>`:''}${x.n?`<div class="mu">${x.n}</div>`:''}${x.B.length?`<div style="overflow-x:auto"><table class="tb"><tr>${x.H.map(h=>`<th>${h}</th>`).join('')}</tr>${x.B.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`:`<div class="mu">${x.e||'لا توجد بيانات.'}</div>`}`).join('')+`<p style="margin-top:24px">الحارس العام الداخلي: ........................ (التوقيع)</p>`;
   return{html,T,v,sec};
 }
 function rep(){
@@ -240,6 +245,7 @@ function csv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L],{type:'text/csv;charset=utf-8'}));a.download=rv.t+'-'+v+'.csv';document.body.appendChild(a);a.click();a.remove();
 }
 render();
+{const hm=location.hash.match(/^#([si])=(.+)$/);if(hm)card(hm[1],hm[2])}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
