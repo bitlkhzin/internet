@@ -1,0 +1,42 @@
+{
+  "studentFields": {
+    "rd": "تاريخ التسجيل (يدخله المسؤول يدوياً، بلا قيمة تلقائية)",
+    "sx": "ذكر | أنثى",
+    "bed": { "room": "معرّف الغرفة", "no": "رقم السرير 1-32" }
+  },
+  "rooms": [
+    { "id": "r1", "name": "الغرفة 1", "sex": "ذكر",  "cap": 32, "head": null, "deputy": null },
+    { "id": "r2", "name": "الغرفة 2", "sex": "ذكر",  "cap": 32, "head": null, "deputy": null },
+    { "id": "r3", "name": "الغرفة 3", "sex": "أنثى", "cap": 32, "head": null, "deputy": null },
+    { "id": "r4", "name": "الغرفة 4", "sex": "أنثى", "cap": 32, "head": null, "deputy": null }
+  ],
+  "tables": [
+    { "id": "t1", "name": "الطاولة 1", "head": null, "deputy": null }
+  ],
+  "mealSchedule": {
+    "default": {
+      "الفطور": { "time": "", "menu": "" },
+      "الغداء": { "time": "", "menu": "" },
+      "العشاء": { "time": "", "menu": "" }
+    },
+    "overrides": {
+      "الخميس": { "الغداء": { "time": "", "menu": "" }, "العشاء": { "time": "", "menu": "" } },
+      "الجمعة": { "الفطور": { "time": "", "menu": "" } }
+    }
+  },
+  "docs": {
+    "cleanerProgram":      { "title": "برنامج المنظفة بالقسم الداخلي", "file": null },
+    "studentCharters":     { "title": "ميثاق المسؤولين من الطلبة", "file": null },
+    "timeTableCleaners":   { "title": "استعمال الزمان: المنظفات", "file": null },
+    "timeTableCooks":      { "title": "استعمال الزمان: الطباخات", "file": null },
+    "timeTableNightGuards":{ "title": "استعمال الزمان: الحراس الليليون", "file": null },
+    "timeTableDayGuards":  { "title": "استعمال الزمان: الحراس النهاريون", "file": null },
+    "generalGuardProgram": { "title": "برنامج الحارس العام الداخلي", "file": null },
+    "generalGuardDuties":  { "title": "مهام الحارس العام الداخلي", "file": null }
+  },
+  "search": {
+    "scope": ["students.name", "items.name"],
+    "minChars": 2,
+    "behavior": "النتائج المطابقة تصعد إلى رأس القائمة بمجرد كتابة حرفين"
+  }
+}
