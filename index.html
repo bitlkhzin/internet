@@ -50,7 +50,7 @@ input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let db={res:[],rooms:[],att:{},items:[],mv:[],fin:[]},tab='home',q='';
+let db={res:[],rooms:[],att:{},items:[],mv:[],stf:[],rs:{}},tab='home',q='';
 try{const d=localStorage.getItem('internat');if(d)db=Object.assign(db,JSON.parse(d))}catch(e){}
 const save=()=>{try{localStorage.setItem('internat',JSON.stringify(db))}catch(e){}};
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -62,7 +62,7 @@ const CI=['دعم وزارة الأوقاف','هبات المحسنين','مسا
 const CO=['الماء والكهرباء','الغاز','النظافة','الصيانة','تعويضات وأجور','النقل','مصاريف أخرى'];
 const dh=n=>(Math.round(n*100)/100)+' درهم';
 const occ=r=>db.res.filter(x=>x.room===r.id).length;
-const free=()=>db.rooms.find(r=>occ(r)<r.cap);
+const free=sx=>db.rooms.find(r=>(!r.sx||r.sx===sx)&&occ(r)<r.cap);
 const st=(id,d)=>(db.att[d]||{})[id]||'حاضر';
 const here=d=>db.res.filter(r=>!['غائب','مأذون'].includes(st(r.id,d))).length;
 const absn=id=>Object.values(db.att).filter(a=>a[id]==='غائب').length;
@@ -73,49 +73,65 @@ const lowS=i=>qty(i)<=i.min&&(i.min>0||db.mv.some(m=>m.item===i.id));
 const nearS=i=>{const d=dl(i);return d!==null&&d<=7};
 const exS=i=>i.dur&&mo(i)>0&&qty(i)>12*mo(i);
 const alert1=i=>lowS(i)||nearS(i);
-const TABS=[['home','الرئيسية'],['res','الطلبة'],['att','الحضور'],['rooms','المهاجع'],['stock','بيت الخزين'],['rep','التقارير'],['fin','المالية']];
+const TABS=[['home','الرئيسية'],['res','الطلبة'],['att','الحضور'],['rooms','المراقد'],['stf','العاملون'],['stock','بيت الخزين'],['rep','التقارير']];
 
 function clock(){$('#clk').textContent=new Date().toLocaleString('ar',{dateStyle:'full',timeStyle:'medium'})}
 setInterval(clock,1000);clock();
 function go(t){tab=t;render()}
-function render(){$('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');$('#main').innerHTML=({home,res,att,rooms,stock,rep,fin})[tab]()}
+function render(){$('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');$('#main').innerHTML=({home,res,att,rooms,stf,stock,rep})[tab]()}
 
 function home(){
-  const t=today(),n=db.res.length,h=here(t),ab=db.res.filter(r=>st(r.id,t)==='غائب');
-  const L=db.items.filter(alert1),X=db.items.filter(exS),un=db.res.filter(r=>!r.room).length;
-  return `<div class="card"><div class="grid">
-  <div class="st"><b>${n}</b>الطلبة</div><div class="st"><b>${h}</b>مبيت اليوم</div>
-  <div class="st"><b>${h*3}</b>وجبات اليوم</div><div class="st"><b class="er">${ab.length}</b>غائبون</div>
-  <div class="st"><b class="wa">${L.length}</b>مواد ناقصة</div></div></div>
-  ${ab.length?`<div class="card"><h2 class="er">غياب اليوم</h2>${ab.map(r=>`<div class="row"><span>${esc(r.name)}</span><span class="mu">${esc(r.gn||'')} ${esc(r.ph||'')}</span></div>`).join('')}</div>`:''}
-  ${L.length?`<div class="card"><h2 class="wa">تنبيه المقتصد</h2>${L.map(i=>{const d=dl(i);return `<div class="row"><span>${esc(i.name)}</span><span class="wa">${qty(i)} ${i.u}${d!==null?' · يكفي '+d+' يوم':''}</span></div>`}).join('')}</div>`:''}
+  const t=today(),n=db.res.length,h=here(t),ab=db.res.filter(r=>st(r.id,t)==='غائب'),L=db.items.filter(alert1),X=db.items.filter(exS),sa=db.stf.filter(x=>st(x.id,t)!=='حاضر');
+  const c=(s,k)=>cnt(s,k);
+  return `<div class="card"><div class="grid"><div class="st"><b>${n}</b>الطلبة</div><div class="st"><b>${h}</b>مبيت اليوم</div><div class="st"><b>${h*3}</b>وجبات اليوم</div><div class="st"><b class="er">${ab.length}</b>غائبون</div><div class="st"><b class="wa">${L.length}</b>مواد ناقصة</div></div>
+  <p class="mu">المصنفون ${c('ذكر','مصنف')+c('أنثى','مصنف')} (ذكور ${c('ذكر','مصنف')} · إناث ${c('أنثى','مصنف')}) · غير المصنفين ${c('ذكر','غير مصنف')+c('أنثى','غير مصنف')} (ذكور ${c('ذكر','غير مصنف')} · إناث ${c('أنثى','غير مصنف')})</p></div>
+  ${ab.length?`<div class="card"><h2 class="er">غياب الطلبة اليوم</h2>${ab.map(r=>`<div class="row"><span>${esc(r.name)}</span><span class="mu">${esc(db.rs[t+'|'+r.id]||'')}</span></div>`).join('')}</div>`:''}
+  ${sa.length?`<div class="card"><h2 class="wa">العاملون غير الحاضرين اليوم</h2>${sa.map(x=>`<div class="row"><span>${esc(x.name)} · ${x.role}</span><span class="mu">${st(x.id,t)}</span></div>`).join('')}</div>`:''}
+  ${L.length?`<div class="card"><h2 class="wa">تنبيه النقص</h2>${L.map(i=>{const d=dl(i);return `<div class="row"><span>${esc(i.name)}</span><span class="${lowS(i)?'er':'wa'}">${qty(i)} ${i.u}${d!==null?' · يكفي '+d+' يوم':''}</span></div>`}).join('')}</div>`:''}
   ${X.length?`<div class="card"><h2 class="ex">تنبيه التخزين (يفوق سنة)</h2>${X.map(i=>`<div class="row"><span>${esc(i.name)}</span><span class="ex">${qty(i)} ${i.u}</span></div>`).join('')}</div>`:''}
-  ${un?`<div class="card wa">${un} طالب بلا مهجع — يُوزَّعون تلقائيًا عند إضافة مهجع.</div>`:''}
   <div class="card"><h2>اسم المؤسسة</h2><input value="${esc(db.inst||'')}" placeholder="يظهر في رأس التقارير" onchange="db.inst=this.value.trim();save()"></div>
   <div class="card"><h2>نسخة احتياطية</h2><textarea id="bk" rows="3" placeholder="الصق هنا نسخة محفوظة لاستيرادها"></textarea>
   <p><button class="b s" onclick="exp()">تصدير</button> <button class="b s" onclick="imp()">استيراد</button></p>
   <div class="mu">تُحفظ البيانات تلقائيًا على هذا الجهاز. صدّر نسخة بين وقت وآخر.</div></div>`;
 }
 function exp(){$('#bk').value=JSON.stringify(db);$('#bk').select()}
-function imp(){try{const d=JSON.parse($('#bk').value);if(d&&d.res){db=Object.assign({res:[],rooms:[],att:{},items:[],mv:[],fin:[]},d);save();render()}}catch(e){$('#bk').value='نسخة غير صالحة'}}
+function imp(){try{const d=JSON.parse($('#bk').value);if(d&&d.res){db=Object.assign({res:[],rooms:[],att:{},items:[],mv:[],stf:[],rs:{}},d);save();render()}}catch(e){$('#bk').value='نسخة غير صالحة'}}
 
+const SX=['ذكر','أنثى'],TB={'ذكر':8,'أنثى':5},LV=['الثالث','الرابع','الخامس','السادس'],ROLES=['الطباخات','المنظفات','الحارس النهاري','الحارس الليلي'],CT=['مصنف','غير مصنف'];
+let ed='',fc='',af='';
+const sxO=r=>r.sx||'ذكر',ctO=r=>r.cat||'مصنف',cnt=(s,c)=>db.res.filter(r=>sxO(r)===s&&ctO(r)===c).length;
 function res(){
-  return `<div class="card"><h2>تسجيل طالب</h2><div class="f">
-  <input id="n" placeholder="الاسم الكامل"><input id="lv" placeholder="المستوى (حفظ، متون...)"><input id="og" placeholder="الأصل (الدوار / الإقليم)">
-  <input id="gn" placeholder="اسم الولي"><input id="ph" type="tel" placeholder="هاتف الولي"></div>
-  <button class="b" onclick="addRes()">إضافة (توزيع تلقائي على مهجع)</button></div>
-  <div class="card"><input placeholder="بحث..." value="${esc(q)}" oninput="q=this.value;$('#rows').innerHTML=rows()"><div id="rows">${rows()}</div></div>`;
+  return `<div class="card"><h2>إضافة طلبة</h2><div class="f"><select id="sx">${SX.map(x=>`<option>${x}</option>`).join('')}</select><select id="ct">${CT.map(x=>`<option>${x}</option>`).join('')}</select><select id="lv"><option value="">المستوى (للمصنفين)</option>${LV.map(x=>`<option>${x}</option>`).join('')}</select></div>
+  <textarea id="nl" rows="4" placeholder="اكتب اسم كل طالب في سطر مستقل، ويمكن إضافة عدد منهم دفعة واحدة"></textarea>
+  <p><button class="b" onclick="addRes()">إضافة</button> <button class="b s" onclick="autoT()">توزيع الموائد تلقائيًا</button></p>
+  <div class="mu">يُوزَّع كل طالب تلقائيًا على مرقد بحسب جنسه. اضغط اسم الطالب لتعديل معلوماته (المرقد، الطاولة، الكرسي، الولي...).</div></div>
+  <div class="card"><div class="f"><input placeholder="بحث..." value="${esc(q)}" oninput="q=this.value;$('#rows').innerHTML=rows()"><select onchange="fc=this.value;$('#rows').innerHTML=rows()"><option value="">الكل</option><option${fc==='مصنف'?' selected':''}>مصنف</option><option${fc==='غير مصنف'?' selected':''}>غير مصنف</option></select></div><div id="rows">${rows()}</div></div>`;
 }
 function rows(){
-  const l=db.res.filter(r=>(r.name+(r.lv||'')+(r.og||'')).includes(q));
+  const l=db.res.filter(r=>(r.name+(r.lv||'')).includes(q)&&(!fc||ctO(r)===fc));
   if(!l.length)return '<div class="mu">لا يوجد طلبة.</div>';
   return l.map(r=>{const rm=db.rooms.find(x=>x.id===r.room),a=absn(r.id);
-  return `<div class="row"><span><b>${esc(r.name)}</b> <span class="mu">${esc(r.lv||'')} · ${esc(r.og||'')} · ${rm?esc(rm.name):'بلا مهجع'}<br>${esc(r.gn||'')} ${esc(r.ph||'')}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</span>
-  <button class="b d" onclick="del('res','${r.id}',this)">حذف</button></div>`}).join('');
+  return `<div style="border-bottom:1px dashed var(--bd);padding:6px 0"><div style="cursor:pointer" onclick="ed=ed==='${r.id}'?'':'${r.id}';render()"><b>${esc(r.name)}</b> <span class="mu">${sxO(r)==='ذكر'?'♂':'♀'} ${ctO(r)}${r.lv?' · '+r.lv:''} · مرقد ${rm?esc(rm.name):'—'} · طاولة ${r.tb||'—'} كرسي ${r.ch||'—'}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</div>${ed===r.id?edit(r):''}</div>`}).join('');
 }
+function edit(r){
+  const T=TB[sxO(r)];
+  return `<div class="f" style="margin-top:6px"><input value="${esc(r.name)}" onchange="upd('${r.id}','name',this.value)"><select onchange="upd('${r.id}','cat',this.value)">${CT.map(x=>`<option${ctO(r)===x?' selected':''}>${x}</option>`).join('')}</select>
+  <select onchange="upd('${r.id}','lv',this.value)"><option value="">المستوى</option>${LV.map(x=>`<option${r.lv===x?' selected':''}>${x}</option>`).join('')}</select>
+  <select onchange="upd('${r.id}','room',this.value)"><option value="">المرقد</option>${db.rooms.filter(x=>!x.sx||x.sx===sxO(r)).map(x=>`<option value="${x.id}"${r.room===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+  <select onchange="upd('${r.id}','tb',this.value)"><option value="">الطاولة</option>${Array.from({length:T},(_,i)=>`<option${+r.tb===i+1?' selected':''}>${i+1}</option>`).join('')}</select>
+  <input type="number" min="1" placeholder="كرسي الطاولة" value="${r.ch||''}" onchange="upd('${r.id}','ch',this.value)">
+  <input placeholder="اسم الولي" value="${esc(r.gn||'')}" onchange="upd('${r.id}','gn',this.value)"><input type="tel" placeholder="هاتف الولي" value="${esc(r.ph||'')}" onchange="upd('${r.id}','ph',this.value)"><input placeholder="الأصل (الدوار / الإقليم)" value="${esc(r.og||'')}" onchange="upd('${r.id}','og',this.value)"></div><button class="b d" onclick="del('res','${r.id}',this)">حذف</button>`;
+}
+function upd(id,k,v){const r=db.res.find(x=>x.id===id);if(r){v=String(v).trim();r[k]=(k==='ch'||k==='tb')?(parseInt(v)||''):v;save();render()}}
 function addRes(){
-  const name=$('#n').value.trim();if(!name)return;const r=free();
-  db.res.push({id:uid(),name,lv:$('#lv').value.trim(),og:$('#og').value.trim(),gn:$('#gn').value.trim(),ph:$('#ph').value.trim(),room:r?r.id:'',d:today()});
+  const L=$('#nl').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length)return;
+  const sx=$('#sx').value,cat=$('#ct').value,lv=cat==='مصنف'?$('#lv').value:'';
+  L.forEach(name=>{const r=free(sx);db.res.push({id:uid(),name,sx,cat,lv,room:r?r.id:'',tb:'',ch:'',d:today()})});
+  save();render();
+}
+function autoT(){
+  SX.forEach(s=>{const L=db.res.filter(r=>sxO(r)===s),T=TB[s],cap=Math.max(1,Math.ceil(L.length/T)),used=new Set(L.filter(r=>r.tb&&r.ch).map(r=>r.tb+'-'+r.ch));
+  L.filter(r=>!(r.tb&&r.ch)).forEach(r=>{for(let t=1;t<=T;t++){let ok=0;for(let c=1;c<=cap;c++){if(!used.has(t+'-'+c)){r.tb=t;r.ch=c;used.add(t+'-'+c);ok=1;break}}if(ok)break}})});
   save();render();
 }
 function del(k,id,b){
@@ -123,53 +139,55 @@ function del(k,id,b){
   if(k==='room'){db.rooms=db.rooms.filter(x=>x.id!==id);db.res.forEach(r=>{if(r.room===id)r.room=''})}
   else if(k==='res')db.res=db.res.filter(x=>x.id!==id);
   else if(k==='item'){db.items=db.items.filter(x=>x.id!==id);db.mv=db.mv.filter(x=>x.item!==id)}
-  else if(k==='mv')db.mv=db.mv.filter(x=>x.id!==id);
+  else if(k==='mv')db.mv=db.mv.filter(x=>x.id!==id);else if(k==='stf')db.stf=db.stf.filter(x=>x.id!==id);
   else db.fin=db.fin.filter(x=>x.id!==id);
   save();render();
 }
 
 function att(){
   if(!db.att[adate]){db.att[adate]={};save()}
-  const c={};ST.forEach(s=>c[s]=0);db.res.forEach(r=>c[st(r.id,adate)]++);
-  return `<div class="card"><h2>تسجيل المبيت والإطعام</h2><div class="f"><input type="date" value="${adate}" onchange="adate=this.value||today();render()"></div>
-  <button class="b s" onclick="allP()">الكل حاضر</button>
-  <p class="mu">${ST.map(s=>s+': '+c[s]).join(' · ')}<br>وجبات اليوم المحسوبة: ${here(adate)*3} (الغائب والمأذون لا يُحتسبان). اليوم يُسجَّل تلقائيًا والافتراضي «حاضر».</p>
-  ${db.res.length?db.res.map(r=>`<div class="row"><span>${esc(r.name)}</span><select onchange="setA('${r.id}',this.value)">${ST.map(s=>`<option ${st(r.id,adate)===s?'selected':''}>${s}</option>`).join('')}</select></div>`).join(''):'<div class="mu">أضف الطلبة أولًا.</div>'}</div>`;
+  const L=db.res.filter(r=>!af||ctO(r)===af),c={};ST.forEach(x=>c[x]=0);L.forEach(r=>c[st(r.id,adate)]++);
+  return `<div class="card"><h2>الحضور والغياب</h2><div class="f"><input type="date" value="${adate}" onchange="adate=this.value||today();render()"><select onchange="af=this.value;render()"><option value="">كل الطلبة</option><option${af==='مصنف'?' selected':''}>مصنف</option><option${af==='غير مصنف'?' selected':''}>غير مصنف</option></select></div>
+  <button class="b s" onclick="allP()">الكل حاضر</button><p class="mu">${ST.map(x=>x+': '+c[x]).join(' · ')}<br>الافتراضي «حاضر»، ويُحفظ كل شيء تلقائيًا.</p>
+  ${L.length?L.map(r=>arow(r.id,r.name+' '+(sxO(r)==='ذكر'?'♂':'♀'))).join(''):'<div class="mu">أضف الطلبة أولًا.</div>'}</div>`;
 }
-function setA(id,v){db.att[adate][id]=v;save();render()}
-function allP(){db.att[adate]={};save();render()}
-
+const arow=(id,label)=>{const s=st(id,adate);return `<div class="row"><span>${esc(label)}</span><select onchange="setA('${id}',this.value)">${ST.map(x=>`<option${s===x?' selected':''}>${x}</option>`).join('')}</select>${s!=='حاضر'?`<input placeholder="السبب" value="${esc(db.rs[adate+'|'+id]||'')}" onchange="setR('${id}',this.value)">`:''}</div>`};
+function setA(id,v){db.att[adate]=db.att[adate]||{};db.att[adate][id]=v;save();render()}
+function setR(id,v){db.rs[adate+'|'+id]=v.trim();save()}
+function allP(){db.att[adate]=db.att[adate]||{};db.res.filter(r=>!af||ctO(r)===af).forEach(r=>delete db.att[adate][r.id]);save();render()}
 function rooms(){
-  return `<div class="card"><h2>إضافة مهجع</h2><div class="f"><input id="rn" placeholder="اسم المهجع"><input id="rc" type="number" min="1" placeholder="عدد الأسرّة" value="6"></div>
-  <button class="b" onclick="addRoom()">إضافة وتوزيع من بلا مهجع</button></div>
-  ${db.rooms.map(r=>{const m=db.res.filter(x=>x.room===r.id);
-  return `<div class="card"><div class="row"><b>${esc(r.name)} <span class="${m.length>=r.cap?'er':'mu'}">${m.length}/${r.cap}</span></b><button class="b d" onclick="del('room','${r.id}',this)">حذف</button></div>
-  <div class="mu">${m.map(x=>esc(x.name)).join('، ')||'شاغر'}</div></div>`}).join('')}`;
+  return `<div class="card"><h2>إضافة مرقد</h2><div class="f"><input id="rn" placeholder="رقم / اسم المرقد"><select id="rs">${SX.map(x=>`<option>${x}</option>`).join('')}</select><input id="rc" type="number" min="1" placeholder="عدد الأسرّة" value="10"></div><button class="b" onclick="addRoom()">إضافة وتوزيع الطلبة تلقائيًا</button></div>
+  ${db.rooms.map(r=>{const m=db.res.filter(x=>x.room===r.id);return `<div class="card"><div class="row"><b>مرقد ${esc(r.name)} · ${r.sx||''} <span class="${m.length>=r.cap?'er':'mu'}">${m.length}/${r.cap}</span></b><button class="b d" onclick="del('room','${r.id}',this)">حذف</button></div><div class="mu">${m.map(x=>esc(x.name)).join('، ')||'شاغر'}</div></div>`}).join('')}
+  ${SX.map(s=>`<details class="card"><summary><b>موائد ${s==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${TB[s]} طاولات</span></summary>${Array.from({length:TB[s]},(_,i)=>{const l=db.res.filter(r=>sxO(r)===s&&+r.tb===i+1).sort((a,b)=>a.ch-b.ch);return `<div class="row"><b>طاولة ${i+1}</b><span class="mu">${l.map(r=>r.ch+'. '+esc(r.name)).join('، ')||'—'}</span></div>`}).join('')}</details>`).join('')}`;
 }
 function addRoom(){
-  const name=$('#rn').value.trim(),cap=parseInt($('#rc').value)||0;if(!name||cap<1)return;
-  db.rooms.push({id:uid(),name,cap});
-  db.res.filter(r=>!r.room).forEach(r=>{const f=free();if(f)r.room=f.id});
-  save();render();
+  const name=$('#rn').value.trim(),cap=parseInt($('#rc').value)||0,sx=$('#rs').value;if(!name||cap<1)return;
+  db.rooms.push({id:uid(),name,cap,sx});
+  db.res.filter(r=>!r.room).forEach(r=>{const f=free(sxO(r));if(f)r.room=f.id});save();render();
 }
-
+function stf(){
+  return `<div class="card"><h2>إضافة عامل / عاملة</h2><div class="f"><input id="fn" placeholder="الاسم"><select id="fr">${ROLES.map(x=>`<option>${x}</option>`).join('')}</select><input id="fp" type="tel" placeholder="الهاتف"></div><button class="b" onclick="addStf()">إضافة</button></div>
+  <div class="card"><div class="f"><input type="date" value="${adate}" onchange="adate=this.value||today();render()"></div><div class="mu">سجّل حالة كل واحد في هذا اليوم، والافتراضي «حاضر»، واكتب السبب أو الملاحظة عند الغياب.</div></div>
+  ${ROLES.map(g=>{const l=db.stf.filter(x=>x.role===g);return `<div class="card"><h2>${g} <span class="mu">${l.length}</span></h2>${l.map(x=>arow(x.id,x.name)+`<div><button class="b d" onclick="del('stf','${x.id}',this)">حذف</button></div>`).join('')||'<div class="mu">لا أحد.</div>'}</div>`}).join('')}`;
+}
+function addStf(){const name=$('#fn').value.trim();if(!name)return;db.stf.push({id:uid(),name,role:$('#fr').value,ph:$('#fp').value.trim()});save();render()}
 const MEALS=['العشاء','الفطور','الغداء'],U={ك:'كلغ',ل:'لتر',و:'وحدة',س:'كيس'};
 const SEED=[['العشاء','الشعرية:ك:1,طماطم معلبة:و:1,المحمصة:ك:1,المقرونية:ك:1,الأرز:ك:1,البلبولة:ك:1,البيض:و:0,التمر:ك:1,الفرماج:و:0,المعجنات:و:0'],
 ['الفطور','الزرع:ك:1,القمح:ك:1,الدقيق:ك:1,الخميرة:س:1,السميدة:ك:1,المربى:و:1,العسل:ك:1,الشكلاط:و:1,الزبد:ك:0,الزيت بلدية:ل:1,آتاي:ك:1,السكر:ك:1,القهوة:ك:1,كنينكس:و:1,الحليب:ل:0'],
 ['الغداء','زيت بيضاء:ل:1,الملح:ك:1,سكنجبير:ك:1,الخرقوم:ك:1,الإبزار:ك:1,الفلفل:ك:1,الكمون:ك:1,البطاطس:ك:0,الطماطم:ك:0,البصل:ك:0,الفواكه:ك:0,البيصرة:ك:1,الجلبانة:ك:1,الحمص:ك:1,العدس:ك:1,اللوبيا:ك:1,الكسكس:ك:1,الخل:ل:1,الدجاج:ك:0,اللحم:ك:0']];
 if(!db.seeded){SEED.forEach(([m,t])=>t.split(',').forEach(x=>{const[n,u,d]=x.split(':');if(!db.items.some(i=>i.name===n))db.items.push({id:uid(),name:n,meal:m,u:U[u],min:0,dur:d==='1'})}));db.seeded=1;save()}
 if(db.inst===undefined){db.inst='مؤسسة بني زروال';save()}
-let sel='',OP={},rv={k:'out',p:'d',v:''};
+let sel='',OP={},rv={t:'a1',p:'d',v:'',all:1,role:''};
 const nowT=()=>new Date().toTimeString().slice(0,5);
-const rvv=()=>rv.v||(rv.p==='d'?today():today().slice(0,7));
+const rvv=()=>rv.v||((rv.t==='out'||rv.t==='in')&&rv.p==='m'?today().slice(0,7):today());
 function stock(){
   const I=db.items,G=[...MEALS,'أخرى'],gi=g=>I.filter(i=>(i.meal||'أخرى')===g);
   const mv=db.mv.slice().sort((a,b)=>(b.d+(b.t||'')).localeCompare(a.d+(a.t||''))).slice(0,8);
   return `<div class="card"><h2>تسجيل حركة</h2>${I.length?`<div class="f"><select id="mi">${G.map(g=>gi(g).length?`<optgroup label="${g}">${gi(g).map(i=>`<option value="${i.id}"${i.id===sel?' selected':''}>${esc(i.name)}</option>`).join('')}</optgroup>`:'').join('')}</select>
   <select id="mt"><option value="in">وارد (شراء)</option><option value="out">صادر (استهلاك)</option></select>
-  <input id="mq" type="number" step="any" placeholder="الكمية"><input id="mp" type="number" placeholder="الثمن الإجمالي (للوارد)">
+  <input id="mq" type="number" step="any" placeholder="الكمية">
   <input id="mn" placeholder="المورد / الزبون أو ملاحظة"><input id="md" type="date" value="${today()}"><input id="mh" type="time" value="${nowT()}"></div>
-  <button class="b" onclick="addM()">تسجيل</button><div class="mu">ثمن الوارد يدخل تلقائيًا في مصاريف الإطعام.</div>`:'<div class="mu">أضف صنفًا أولًا.</div>'}</div>
+  <button class="b" onclick="addM()">تسجيل</button>`:'<div class="mu">أضف صنفًا أولًا.</div>'}</div>
   ${G.map(g=>{const l=gi(g);if(!l.length)return '';const bad=l.filter(alert1).length,ex=l.filter(exS).length;
   return `<details class="card" ${OP[g]?'open':''} ontoggle="OP['${g}']=this.open"><summary><b>${g}</b> <span class="mu">${l.length}</span>${bad?` <span class="wa">${bad} ناقص</span>`:''}${ex?` <span class="ex">${ex} فائض</span>`:''}</summary>${l.map(i=>{const d=dl(i);return `<div class="row"><span>${esc(i.name)} <b class="${lowS(i)?'er':nearS(i)?'wa':exS(i)?'ex':''}">${qty(i)} ${i.u}</b>${d!==null?` <span class="mu">يكفي ${d} يوم</span>`:''}${lowS(i)?' <span class="er">ناقص</span>':nearS(i)?' <span class="wa">يوشك أن ينفد</span>':''}${exS(i)?' <span class="ex">يكفي أكثر من سنة</span>':''}</span><span><input class="mn" type="number" value="${i.min}" title="حد التنبيه" onchange="setMin('${i.id}',this.value)"> <button class="b s" onclick="pick('${i.id}')">حركة</button> <button class="b s" onclick="durT('${i.id}')">${i.dur?'يُخزَّن':'يفسد'}</button> <button class="b d" onclick="del('item','${i.id}',this)">حذف</button></span></div>`}).join('')}</details>`}).join('')}
   <details class="card"><summary>إضافة صنف جديد</summary><div class="f"><input id="sn" placeholder="المادة"><select id="sl">${MEALS.map(m=>`<option>${m}</option>`).join('')}</select><select id="su">${UN.map(u=>`<option>${u}</option>`).join('')}</select><input id="si" type="number" placeholder="حد التنبيه" value="0"></div><label><input id="sd" type="checkbox" style="width:auto"> يُخزَّن أكثر من سنة</label><p><button class="b" onclick="addI()">إضافة</button></p></details>
@@ -179,44 +197,34 @@ function pick(id){sel=id;render();scrollTo(0,0)}
 function setMin(id,v){const i=db.items.find(x=>x.id===id);if(i){i.min=parseFloat(v)||0;save();render()}}
 function durT(id){const i=db.items.find(x=>x.id===id);if(i){i.dur=!i.dur;save();render()}}
 function addI(){const name=$('#sn').value.trim();if(!name)return;db.items.push({id:uid(),name,meal:$('#sl').value,u:$('#su').value,min:parseFloat($('#si').value)||0,dur:$('#sd').checked});save();render()}
-function addM(){const q=parseFloat($('#mq').value);if(!(q>0))return;const t=$('#mt').value;sel=$('#mi').value;db.mv.push({id:uid(),item:sel,type:t,q,p:t==='in'?(parseFloat($('#mp').value)||0):0,n:$('#mn').value.trim(),d:$('#md').value||today(),t:$('#mh').value||nowT()});save();render()}
+function addM(){const q=parseFloat($('#mq').value);if(!(q>0))return;const t=$('#mt').value;sel=$('#mi').value;db.mv.push({id:uid(),item:sel,type:t,q,n:$('#mn').value.trim(),d:$('#md').value||today(),t:$('#mh').value||nowT()});save();render()}
 
-function rdata(){
-  const v=rvv(),R=db.mv.filter(m=>m.type===rv.k&&m.d.startsWith(v)).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));
-  const g=m=>db.items.find(x=>x.id===m.item)||{name:'؟',u:'',meal:''};
-  const H=rv.k==='in'?['التاريخ','الساعة','المورد / الزبون','السلعة','الوجبة','الكمية','الثمن (درهم)']:['التاريخ','الساعة','السلعة','الوجبة','الكمية','ملاحظة'];
-  const B=R.map(m=>{const i=g(m);return rv.k==='in'?[m.d,m.t||'',m.n||'',i.name,i.meal||'',m.q+' '+i.u,m.p||'']:[m.d,m.t||'',i.name,i.meal||'',m.q+' '+i.u,m.n||'']});
-  return{H,B,tot:rv.k==='in'?R.reduce((a,m)=>a+m.p,0):0};
+const RT=[['a1','غياب المصنفين'],['a2','غياب غير المصنفين'],['sf','العاملون'],['out','الصادر'],['in','الوارد']];
+const cs=(L,v)=>ST.map(x=>x+' '+L.filter(r=>st(r.id,v)===x).length).join(' · ');
+function rdoc(){
+  const v=rvv(),T={a1:['تقرير الحضور والغياب (المصنفون)','إلى السيد الحارس العام الخارجي'],a2:['تقرير الحضور والغياب (غير المصنفين)','إلى السيد المدير'],sf:['تقرير العاملين'+(rv.role?' · '+rv.role:''),''],out:['تقرير الصادر '+(rv.p==='d'?'اليومي':'الشهري'),''],in:['تقرير الوارد '+(rv.p==='d'?'اليومي':'الشهري'),'']}[rv.t],sec=[];
+  if(rv.t==='a1'||rv.t==='a2'){const c=rv.t==='a1'?'مصنف':'غير مصنف';
+    SX.forEach(s=>{const L=db.res.filter(r=>sxO(r)===s&&ctO(r)===c),Z=rv.all?L:L.filter(r=>st(r.id,v)!=='حاضر');
+    sec.push({h:s==='ذكر'?'الذكور':'الإناث',n:`العدد ${L.length} · `+cs(L,v),H:['#','الاسم','المستوى','الحالة','السبب'],B:Z.map((r,i)=>[i+1,r.name,r.lv||'',st(r.id,v),st(r.id,v)==='حاضر'?'':(db.rs[v+'|'+r.id]||'')])})})}
+  else if(rv.t==='sf'){ROLES.filter(g=>!rv.role||g===rv.role).forEach(g=>{const L=db.stf.filter(x=>x.role===g);sec.push({h:g,n:`العدد ${L.length} · `+cs(L,v),H:['#','الاسم','الحالة','السبب / ملاحظة'],B:L.map((x,i)=>[i+1,x.name,st(x.id,v),st(x.id,v)==='حاضر'?'':(db.rs[v+'|'+x.id]||'')])})})}
+  else{const R=db.mv.filter(m=>m.type===rv.t&&m.d.startsWith(v)).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||''))),g=m=>db.items.find(x=>x.id===m.item)||{name:'؟',u:'',meal:''};
+    sec.push({h:'',n:'',H:rv.t==='in'?['التاريخ','الساعة','المورد / الزبون','السلعة','الوجبة','الكمية']:['التاريخ','الساعة','السلعة','الوجبة','الكمية','ملاحظة'],B:R.map(m=>{const i=g(m);return rv.t==='in'?[m.d,m.t||'',m.n||'',i.name,i.meal||'',m.q+' '+i.u]:[m.d,m.t||'',i.name,i.meal||'',m.q+' '+i.u,m.n||'']})})}
+  const html=`<h2 style="text-align:center;margin:0">${esc(db.inst||'')}</h2><h3 style="text-align:center">${T[0]}</h3><div style="text-align:center">${T[1]?T[1]+' · ':''}التاريخ: ${v}</div>`+sec.map(x=>`${x.h?`<h3>${x.h}</h3>`:''}${x.n?`<div class="mu">${x.n}</div>`:''}${x.B.length?`<div style="overflow-x:auto"><table class="tb"><tr>${x.H.map(h=>`<th>${h}</th>`).join('')}</tr>${x.B.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`:'<div class="mu">لا توجد بيانات.</div>'}`).join('')+`<p style="margin-top:24px">الحارس العام الداخلي: ........................ (التوقيع)</p>`;
+  return{html,T,v,sec};
 }
 function rep(){
-  const{H,B,tot}=rdata(),v=rvv(),T=(rv.k==='in'?'تقرير الوارد ':'تقرير الصادر ')+(rv.p==='d'?'اليومي':'الشهري');
-  return `<div class="card np"><h2>التقارير</h2><div class="f"><select onchange="rv.k=this.value;render()"><option value="out"${rv.k==='out'?' selected':''}>ما يخرج من بيت الخزين</option><option value="in"${rv.k==='in'?' selected':''}>ما يدخل إلى بيت الخزين</option></select>
-  <select onchange="rv.p=this.value;rv.v='';render()"><option value="d"${rv.p==='d'?' selected':''}>يومي</option><option value="m"${rv.p==='m'?' selected':''}>شهري</option></select>
-  <input type="${rv.p==='d'?'date':'month'}" value="${v}" onchange="rv.v=this.value;render()"></div>
-  <button class="b" onclick="window.print()">طباعة / حفظ PDF</button> <button class="b s" onclick="csv()">تنزيل Excel</button></div>
-  <div class="card"><h2 style="text-align:center">${esc(db.inst||'')}</h2><h3 style="text-align:center">${T} · ${v}</h3><div class="mu">تاريخ الإصدار: ${today()} ${nowT()}</div>
-  ${B.length?`<div style="overflow-x:auto"><table class="tb"><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr>${B.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>${tot?`<p><b>المجموع: ${dh(tot)}</b></p>`:''}`:'<div class="mu">لا توجد حركات في هذه الفترة.</div>'}</div>`;
+  const S=rv.t==='out'||rv.t==='in',D=rdoc();
+  return `<div class="card np"><h2>التقارير</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${RT.map(([k,l])=>`<button class="b ${rv.t===k?'':'s'}" onclick="rv.t='${k}';rv.v='';render()">${l}</button>`).join('')}</div>
+  <div class="f">${S?`<select onchange="rv.p=this.value;rv.v='';render()"><option value="d"${rv.p==='d'?' selected':''}>يومي</option><option value="m"${rv.p==='m'?' selected':''}>شهري</option></select>`:''}<input type="${S&&rv.p==='m'?'month':'date'}" value="${rvv()}" onchange="rv.v=this.value;render()">
+  ${rv.t==='sf'?`<select onchange="rv.role=this.value;render()"><option value="">كل العاملين</option>${ROLES.map(x=>`<option${rv.role===x?' selected':''}>${x}</option>`).join('')}</select>`:''}
+  ${rv.t==='a1'||rv.t==='a2'?`<select onchange="rv.all=+this.value;render()"><option value="1"${rv.all?' selected':''}>كل الطلبة</option><option value="0"${rv.all?'':' selected'}>الغائبون فقط</option></select>`:''}</div>
+  <button class="b" onclick="window.print()">طباعة / حفظ PDF</button> <button class="b s" onclick="csv()">تنزيل Excel</button></div><div class="card">${D.html}</div>`;
 }
 function csv(){
-  const{H,B}=rdata(),v=rvv();
-  const L=[[db.inst||''],[(rv.k==='in'?'تقرير الوارد ':'تقرير الصادر ')+v],H,...B].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L],{type:'text/csv;charset=utf-8'}));a.download=rv.k+'-'+v+'.csv';document.body.appendChild(a);a.click();a.remove();
+  const{T,v,sec}=rdoc(),rows=[[db.inst||''],[T[0]+' '+v],...sec.flatMap(x=>[[x.h+(x.n?' - '+x.n:'')],x.H,...x.B])];
+  const L=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L],{type:'text/csv;charset=utf-8'}));a.download=rv.t+'-'+v+'.csv';document.body.appendChild(a);a.click();a.remove();
 }
-
-function fin(){
-  const F=db.fin.filter(f=>f.d.startsWith(fm)),inc=F.filter(f=>f.t==='in').reduce((a,f)=>a+f.a,0);
-  const food=db.mv.filter(m=>m.type==='in'&&m.d.startsWith(fm)).reduce((a,m)=>a+m.p,0);
-  const oth=F.filter(f=>f.t==='out').reduce((a,f)=>a+f.a,0),out=food+oth;
-  const sd=Object.keys(db.att).filter(k=>k.startsWith(fm)).reduce((a,k)=>a+here(k),0);
-  return `<div class="card"><h2>الحالة الشهرية</h2><div class="f"><input type="month" value="${fm}" onchange="fm=this.value||today().slice(0,7);render()"></div>
-  <div class="grid"><div class="st"><b>${dh(inc)}</b>المداخيل</div><div class="st"><b class="wa">${dh(out)}</b>المصاريف</div><div class="st"><b class="${inc-out<0?'er':''}">${dh(inc-out)}</b>الرصيد</div></div>
-  <p class="mu">مصاريف الإطعام (من المخزن): ${dh(food)} · مصاريف أخرى: ${dh(oth)}<br>أيام الطلبة المسجلة: ${sd}${sd?' · كلفة الطالب اليومية: '+dh(out/sd):''}</p></div>
-  <div class="card"><h2>تسجيل مدخول أو مصروف</h2><div class="f"><select id="fc">${CI.map(c=>`<option value="in|${c}">+ ${c}</option>`).join('')}${CO.map(c=>`<option value="out|${c}">− ${c}</option>`).join('')}</select>
-  <input id="fa" type="number" placeholder="المبلغ بالدرهم"><input id="fd" type="date" value="${today()}"><input id="fn" placeholder="ملاحظة"></div><button class="b" onclick="addF()">تسجيل</button></div>
-  <div class="card">${F.sort((a,b)=>b.d.localeCompare(a.d)).map(f=>`<div class="row"><span>${f.d} · ${f.t==='in'?'+':'−'} ${esc(f.c)} · <b>${dh(f.a)}</b> <span class="mu">${esc(f.n||'')}</span></span><button class="b d" onclick="del('fin','${f.id}',this)">حذف</button></div>`).join('')||'<div class="mu">لا عمليات في هذا الشهر.</div>'}</div>`;
-}
-function addF(){const a=parseFloat($('#fa').value);if(!(a>0))return;const[t,c]=$('#fc').value.split('|');db.fin.push({id:uid(),t,c,a,d:$('#fd').value||today(),n:$('#fn').value.trim()});save();render()}
-
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
