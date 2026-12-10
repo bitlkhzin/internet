@@ -48,11 +48,14 @@ input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1
 .tb{width:100%;border-collapse:collapse;font-size:16px}.tb th,.tb td{border:1px solid var(--bd);padding:4px 6px;text-align:right}.tb th{background:var(--bg)}
 @media print{header,nav,.np{display:none!important}body{background:#fff;color:#000}.card{border:0}.tb th{background:#eee}.tb td,.tb th{border-color:#000}}
 .qr{background:#fff;padding:6px;display:inline-block}.qr svg{display:block}
+#gsb{position:sticky;top:0;z-index:8;background:var(--bg);padding:6px 10px;border-bottom:1px solid var(--bd)}#gsb div{max-width:900px;margin:auto}#sr{max-width:900px;margin:auto;padding:0 10px}
 </style>
 </head>
 <body>
 <header><img id="lg" alt="" style="width:54px;height:54px;border-radius:50%;background:#fff;flex:none"><div><h1>القسم الداخلي</h1><div id="ih" style="font-size:16px"></div><div id="clk"></div></div></header>
 <nav id="nav"></nav>
+<div id="gsb" class="np"><div><input id="gs" type="search" placeholder="🔍 ابحث عن طالب أو مادة (يكفي حرفان)" oninput="gsr()"></div></div>
+<div id="sr"></div>
 <main id="main"></main>
 <script>
 const LOGO='data:image/jpeg;base64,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';
@@ -64,6 +67,10 @@ const save=()=>{try{localStorage.setItem('internat',JSON.stringify(db))}catch(e)
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 let adate=today(),fm=today().slice(0,7);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function fix(){db.tbh=db.tbh||{};db.mp=db.mp||{};db.docs=db.docs||{};db.fin=db.fin||[];db.rooms=db.rooms||[];[['ذكر',1],['ذكر',2],['أنثى',3],['أنثى',4]].forEach(([s,n],i)=>{let r=db.rooms[i];if(!r){r={id:uid(),name:'الغرفة '+n,cap:32};db.rooms.push(r)}r.cap=32;r.sx=r.sx||s;r.name=r.name||'الغرفة '+n});save()}
+fix();
+const nz=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
+const bedL=r=>{const rm=db.rooms.find(x=>x.id===r.room);return rm?rm.name+' – سرير '+(r.bd||'—'):'مرقد '+(r.bd||'—')};
 const ST=['حاضر','غائب','مأذون','مريض'];
 const UN=['كلغ','لتر','وحدة','كيس'];
 const CI=['دعم وزارة الأوقاف','هبات المحسنين','مساهمات الأسر','مداخيل أخرى'];
@@ -82,16 +89,16 @@ const nearS=i=>{const d=dl(i);return d!==null&&d<=7};
 const exS=i=>i.dur&&mo(i)>0&&qty(i)>12*mo(i);
 const alert1=i=>lowS(i)||nearS(i);
 const TABS=[['home','🏠','الرئيسية'],['res','👨‍🎓','الطلبة'],['att','✅','الحضور'],['stock','📦','الخزين'],['rep','📄','التقارير']];
-const TT={home:'الرئيسية',res:'الطلبة',att:'الحضور والغياب',rooms:'المراقد والموائد',stf:'العاملون وتقارير العمل',stock:'بيت الخزين',rep:'التقارير'};
+const TT={home:'الرئيسية',res:'الطلبة',att:'الحضور والغياب',rooms:'المراقد والموائد',stf:'العاملون وتقارير العمل',stock:'بيت الخزين',rep:'التقارير',prog:'البرامج والوثائق'};
 
 function clock(){$('#clk').textContent=new Date().toLocaleString('ar',{dateStyle:'full',timeStyle:'medium'})}
 setInterval(clock,1000);clock();
 function go(t){tab=t;render()}
-function render(){$('#lg').src=LOGO;$('#ih').textContent=db.inst||'';$('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');$('#main').innerHTML=`<div class="pt np">${tab==='home'?'':'<button class="b s" onclick="go(\'home\')">→ الرئيسية</button> '}${TT[tab]}</div>`+({home,res,att,rooms,stf,stock,rep})[tab]()}
+function render(){$('#lg').src=LOGO;$('#ih').textContent=db.inst||'';$('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');$('#main').innerHTML=`<div class="pt np">${tab==='home'?'':'<button class="b s" onclick="go(\'home\')">→ الرئيسية</button> '}${TT[tab]}</div>`+({home,res,att,rooms,stf,stock,rep,prog})[tab]()}
 
 function home(){
   const t=today(),n=db.res.length,h=here(t),ab=db.res.filter(r=>st(r.id,t)!=='حاضر'),L=db.items.filter(alert1),X=db.items.filter(exS),c=cnt;
-  const tl=[['res','👨‍🎓','الطلبة',n+' طالبًا'],['att','✅','الحضور والغياب',ab.length?ab.length+' غير حاضر اليوم':'لا غياب اليوم'],['rooms','🛏️','المراقد والموائد','أرقام الأسرّة والطاولات'],['stf','🧹','العاملون','تقارير العمل الناقص'],['stock','📦','بيت الخزين',db.items.length+' مادة'+(L.length?' · '+L.length+' ناقصة':'')],['rep','📄','التقارير','غياب · خزين · عاملون']];
+  const tl=[['res','👨‍🎓','الطلبة',n+' طالبًا'],['att','✅','الحضور والغياب',ab.length?ab.length+' غير حاضر اليوم':'لا غياب اليوم'],['rooms','🛏️','الغرف والموائد','المسؤولون · الأسرّة · الطاولات'],['stf','🧹','العاملون','تقارير العمل الناقص'],['stock','📦','بيت الخزين',db.items.length+' مادة'+(L.length?' · '+L.length+' ناقصة':'')],['prog','📋','البرامج والوثائق','الوجبات · ملفات PDF'],['rep','📄','التقارير','غياب · خزين · عاملون']];
   return `<div class="tiles">${tl.map(([k,e,a,b])=>`<button class="tile" onclick="go('${k}')"><span>${e}</span><b>${a}</b><i>${b}</i></button>`).join('')}</div>
   <div class="card"><h2>اليوم</h2><div class="grid"><div class="st"><b>${n}</b>الطلبة</div><div class="st"><b>${h}</b>مبيت اليوم</div><div class="st"><b>${h*3}</b>وجبات اليوم</div><div class="st"><b class="er">${db.res.filter(r=>st(r.id,t)==='غائب').length}</b>غائبون</div><div class="st"><b class="wa">${L.length}</b>مواد ناقصة</div></div>
   <p class="mu">المصنفون ${c('ذكر','مصنف')+c('أنثى','مصنف')} (ذكور ${c('ذكر','مصنف')} · إناث ${c('أنثى','مصنف')}) · غير المصنفين ${c('ذكر','غير مصنف')+c('أنثى','غير مصنف')} (ذكور ${c('ذكر','غير مصنف')} · إناث ${c('أنثى','غير مصنف')})</p></div>
@@ -104,32 +111,33 @@ function home(){
   <div class="mu">تُحفظ البيانات تلقائيًا على هذا الجهاز. صدّر نسخة بين وقت وآخر.</div></details>`;
 }
 function exp(){$('#bk').value=JSON.stringify(db);$('#bk').select()}
-function imp(){try{const d=JSON.parse($('#bk').value);if(d&&d.res){db=Object.assign({res:[],rooms:[],att:{},items:[],mv:[],stf:[],rs:{},wr:[]},d);save();render()}}catch(e){$('#bk').value='نسخة غير صالحة'}}
+function imp(){try{const d=JSON.parse($('#bk').value);if(d&&d.res){db=Object.assign({res:[],rooms:[],att:{},items:[],mv:[],stf:[],rs:{},wr:[]},d);fix();render()}}catch(e){$('#bk').value='نسخة غير صالحة'}}
 
 const SX=['ذكر','أنثى'],TB={'ذكر':8,'أنثى':5},LV=['الثالث','الرابع','الخامس','السادس'],ROLES=['الطباخات','المنظفات','الحارس النهاري','الحارس الليلي'],CT=['مصنف','غير مصنف'];
 let ed='',fc='',af='';
 const sxO=r=>r.sx||'ذكر',ctO=r=>r.cat||'مصنف',cnt=(s,c)=>db.res.filter(r=>sxO(r)===s&&ctO(r)===c).length;
 function res(){
-  return `<div class="card"><h2>إضافة طلبة</h2><div class="f"><select id="sx">${SX.map(x=>`<option>${x}</option>`).join('')}</select><select id="ct">${CT.map(x=>`<option>${x}</option>`).join('')}</select><select id="lv"><option value="">المستوى (للمصنفين)</option>${LV.map(x=>`<option>${x}</option>`).join('')}</select></div>
+  return `<div class="card"><h2>إضافة طلبة</h2><div class="f"><select id="sx">${SX.map(x=>`<option>${x}</option>`).join('')}</select><select id="ct">${CT.map(x=>`<option>${x}</option>`).join('')}</select><select id="lv"><option value="">المستوى (للمصنفين)</option>${LV.map(x=>`<option>${x}</option>`).join('')}</select><label class="mu">تاريخ التسجيل<input id="rd" type="date"></label></div>
   <textarea id="nl" rows="4" placeholder="اكتب اسم كل طالب في سطر مستقل، ويمكن إضافة عدد منهم دفعة واحدة"></textarea>
   <p><button class="b" onclick="addRes()">إضافة</button> <button class="b s" onclick="autoT()">توزيع الموائد تلقائيًا</button></p>
   <div class="mu">اضغط اسم الطالب لتعديل معلوماته: رقم المرقد (السرير)، الطاولة، الكرسي، الولي، الصورة...</div></div>
   <div class="card"><div class="f"><input placeholder="بحث..." value="${esc(q)}" oninput="q=this.value;$('#rows').innerHTML=rows()"><select onchange="fc=this.value;$('#rows').innerHTML=rows()"><option value="">الكل</option><option${fc==='مصنف'?' selected':''}>مصنف</option><option${fc==='غير مصنف'?' selected':''}>غير مصنف</option></select></div><div id="rows">${rows()}</div></div>`;
 }
 function rows(){
-  const l=db.res.filter(r=>(r.name+(r.lv||'')).includes(q)&&(!fc||ctO(r)===fc));
+  const l=db.res.filter(r=>nz(r.name+(r.lv||'')).includes(nz(q.trim()))&&(!fc||ctO(r)===fc));
   if(!l.length)return '<div class="mu">لا يوجد طلبة.</div>';
   return l.map(r=>{const rm=db.rooms.find(x=>x.id===r.room),a=absn(r.id);
-  return `<div style="border-bottom:1px dashed var(--bd);padding:6px 0"><div style="cursor:pointer" onclick="ed=ed==='${r.id}'?'':'${r.id}';render()"><b>${esc(r.name)}</b> <span class="mu">${sxO(r)==='ذكر'?'♂':'♀'} ${ctO(r)}${r.lv?' · '+r.lv:''} · مرقد ${r.bd||'—'} · طاولة ${r.tb||'—'} كرسي ${r.ch||'—'}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</div>${ed===r.id?edit(r):''}</div>`}).join('');
+  return `<div style="border-bottom:1px dashed var(--bd);padding:6px 0"><div style="cursor:pointer" onclick="ed=ed==='${r.id}'?'':'${r.id}';render()"><b>${esc(r.name)}</b> <span class="mu">${sxO(r)==='ذكر'?'♂':'♀'} ${ctO(r)}${r.lv?' · '+r.lv:''} · ${bedL(r)} · طاولة ${r.tb||'—'} كرسي ${r.ch||'—'}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</div>${ed===r.id?edit(r):''}</div>`}).join('');
 }
 function edit(r){
   const T=TB[sxO(r)];
   return `<div class="f" style="margin-top:6px"><input value="${esc(r.name)}" onchange="upd('${r.id}','name',this.value)"><select onchange="upd('${r.id}','cat',this.value)">${CT.map(x=>`<option${ctO(r)===x?' selected':''}>${x}</option>`).join('')}</select>
   <select onchange="upd('${r.id}','lv',this.value)"><option value="">المستوى</option>${LV.map(x=>`<option${r.lv===x?' selected':''}>${x}</option>`).join('')}</select>
   
+  <select onchange="upd('${r.id}','room',this.value)"><option value="">الغرفة</option>${db.rooms.filter(x=>x.sx===sxO(r)).map(x=>`<option value="${x.id}"${r.room===x.id?' selected':''}>${esc(x.name)} (${occ(x)}/${x.cap})</option>`).join('')}</select>
   <select onchange="upd('${r.id}','tb',this.value)"><option value="">الطاولة</option>${Array.from({length:T},(_,i)=>`<option${+r.tb===i+1?' selected':''}>${i+1}</option>`).join('')}</select>
-  <input type="number" min="1" placeholder="رقم المرقد (السرير)" value="${r.bd||''}" onchange="upd('${r.id}','bd',this.value)"><input type="number" min="1" placeholder="كرسي الطاولة" value="${r.ch||''}" onchange="upd('${r.id}','ch',this.value)">
-  <input placeholder="اسم الولي" value="${esc(r.gn||'')}" onchange="upd('${r.id}','gn',this.value)"><input type="tel" placeholder="هاتف الولي" value="${esc(r.ph||'')}" onchange="upd('${r.id}','ph',this.value)"><input placeholder="الأصل (الدوار / الإقليم)" value="${esc(r.og||'')}" onchange="upd('${r.id}','og',this.value)"></div><label class="mu">الصورة: <input type="file" accept="image/*" onchange="photo('${r.id}',this)"></label> <button class="b s" onclick="card('s','${r.id}')">بطاقة الطالب</button> <button class="b d" onclick="del('res','${r.id}',this)">حذف</button>`;
+  <input type="number" min="1" max="32" placeholder="رقم السرير (داخل الغرفة)" value="${r.bd||''}" onchange="upd('${r.id}','bd',this.value)"><input type="number" min="1" placeholder="كرسي الطاولة" value="${r.ch||''}" onchange="upd('${r.id}','ch',this.value)">
+  <input placeholder="اسم الولي" value="${esc(r.gn||'')}" onchange="upd('${r.id}','gn',this.value)"><input type="tel" placeholder="هاتف الولي" value="${esc(r.ph||'')}" onchange="upd('${r.id}','ph',this.value)"><input placeholder="الأصل (الدوار / الإقليم)" value="${esc(r.og||'')}" onchange="upd('${r.id}','og',this.value)"><label class="mu">تاريخ التسجيل<input type="date" value="${r.rd||''}" onchange="upd('${r.id}','rd',this.value)"></label></div><label class="mu">الصورة: <input type="file" accept="image/*" onchange="photo('${r.id}',this)"></label> <button class="b s" onclick="card('s','${r.id}')">بطاقة الطالب</button> <button class="b d" onclick="del('res','${r.id}',this)">حذف</button>`;
 }
 const nextBed=rm=>{const u=new Set(db.res.filter(x=>x.room===rm.id&&x.bd).map(x=>+x.bd));for(let b=1;b<=rm.cap;b++)if(!u.has(b))return b;return ''};
 function upd(id,k,v){const r=db.res.find(x=>x.id===id);if(r){v=String(v).trim();if(k==='room'){const rm=db.rooms.find(x=>x.id===v);r.room=v;r.bd=rm?nextBed(rm):''}else r[k]=(k==='ch'||k==='tb'||k==='bd')?(parseInt(v)||''):v;save();render()}}
@@ -138,7 +146,7 @@ function card(k,id){rv.t='card';rv.ck=k;rv.cid=id;rv.v='';go('rep')}
 function addRes(){
   const L=$('#nl').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length)return;
   const sx=$('#sx').value,cat=$('#ct').value,lv=cat==='مصنف'?$('#lv').value:'';
-  L.forEach(name=>db.res.push({id:uid(),name,sx,cat,lv,bd:'',tb:'',ch:'',d:today()}));
+  L.forEach(name=>db.res.push({id:uid(),name,sx,cat,lv,bd:'',tb:'',ch:'',rd:$('#rd').value||''}));
   save();render();
 }
 function autoT(){
@@ -167,11 +175,43 @@ const arow=(id,label)=>{const s=st(id,adate);return `<div class="row"><span>${es
 function setA(id,v){db.att[adate]=db.att[adate]||{};db.att[adate][id]=v;save();render()}
 function setR(id,v){db.rs[adate+'|'+id]=v.trim();save()}
 function allP(){db.att[adate]=db.att[adate]||{};db.res.filter(r=>!af||ctO(r)===af).forEach(r=>delete db.att[adate][r.id]);save();render()}
+function setH(k,role,v){db.tbh[k]=db.tbh[k]||{};db.tbh[k][role]=v;save();render()}
+const hsel=(k,role,pool)=>`<select onchange="setH('${k}','${role}',this.value)"><option value="">—</option>${pool.map(r=>`<option value="${r.id}"${(db.tbh[k]||{})[role]===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
+const hbox=(k,pool)=>`<div class="f"><label class="mu">المسؤول ${hsel(k,'h',pool)}</label><label class="mu">النائب ${hsel(k,'d',pool)}</label></div>`;
+const det=(k,sum,body)=>`<details class="card" ${OP[k]?'open':''} ontoggle="OP['${k}']=this.open"><summary>${sum}</summary>${body}</details>`;
 function rooms(){
-  return SX.map(s=>{const L=db.res.filter(r=>sxO(r)===s).sort((a,b)=>(a.bd||9999)-(b.bd||9999)),dup=L.filter(r=>r.bd&&L.some(x=>x!==r&&x.bd===r.bd)),nb=L.filter(r=>!r.bd).length;
-  return `<details class="card"><summary><b>مراقد ${s==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${L.length} طالبًا${nb?' · '+nb+' بلا رقم':''}</span>${dup.length?` <span class="er">${dup.length} رقم مكرر</span>`:''}</summary>${L.map(r=>`<div class="row"><span>${r.bd?r.bd+' · ':''}${esc(r.name)}</span><span class="${dup.includes(r)?'er':'mu'}">${dup.includes(r)?'رقم مكرر':ctO(r)}</span></div>`).join('')||'<div class="mu">لا أحد.</div>'}</details>`}).join('')
-  +SX.map(s=>`<details class="card"><summary><b>موائد ${s==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${TB[s]} طاولات</span></summary>${Array.from({length:TB[s]},(_,i)=>{const l=db.res.filter(r=>sxO(r)===s&&+r.tb===i+1).sort((a,b)=>a.ch-b.ch);return `<div class="row"><b>طاولة ${i+1}</b><span class="mu">${l.map(r=>r.ch+'. '+esc(r.name)).join('، ')||'—'}</span></div>`}).join('')}</details>`).join('');
+  const R=db.rooms.map(rm=>{const L=db.res.filter(r=>r.room===rm.id).sort((a,b)=>(a.bd||9999)-(b.bd||9999)),dup=L.filter(r=>r.bd&&L.some(x=>x!==r&&x.bd===r.bd));
+    return det('r'+rm.id,`<b>${esc(rm.name)} · ${rm.sx==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${L.length}/${rm.cap} سريرًا</span>${dup.length?` <span class="er">${dup.length} رقم مكرر</span>`:''}`,hbox('r:'+rm.id,L)+(L.map(r=>`<div class="row"><span>${esc(rm.name)} – سرير ${r.bd||'—'} · ${esc(r.name)}</span>${dup.includes(r)?'<span class="er">رقم مكرر</span>':''}</div>`).join('')||'<div class="mu">لا أحد.</div>'))}).join('');
+  const N=db.res.filter(r=>!db.rooms.some(x=>x.id===r.room));
+  const NN=N.length?det('rn',`<b>بلا غرفة</b> <span class="wa">${N.length}</span>`,N.map(r=>`<div class="row"><span>${esc(r.name)}</span><span class="mu">${sxO(r)}</span></div>`).join('')):'';
+  const T=SX.map(s=>det('t'+s,`<b>موائد ${s==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${TB[s]} طاولات</span>`,Array.from({length:TB[s]},(_,i)=>{const l=db.res.filter(r=>sxO(r)===s&&+r.tb===i+1).sort((a,b)=>a.ch-b.ch);return `<div style="border-bottom:1px dashed var(--bd);padding:6px 0"><b>طاولة ${i+1}</b>${hbox('t:'+s+':'+(i+1),l)}<div class="mu">${l.map(r=>r.ch+'. '+esc(r.name)).join('، ')||'—'}</div></div>`}).join(''))).join('');
+  return R+NN+T;
 }
+const WD=['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'],ML=['الفطور','الغداء','العشاء'];
+const DOCS=[['cleanerProgram','برنامج المنظفة بالقسم الداخلي'],['charters','مواثيق المسؤولين من الطلبة'],['tt_clean','استعمال الزمان: المنظفات'],['tt_cook','استعمال الزمان: الطباخات'],['tt_night','استعمال الزمان: الحراس الليليون'],['tt_day','استعمال الزمان: الحراس النهاريون'],['gg_prog','برنامج الحارس العام الداخلي'],['gg_duty','مهام الحارس العام الداخلي']];
+const mg=(g,m)=>(db.mp[g]||{})[m]||{};
+const mealOf=(d,m)=>{const g=d==='الخميس'&&m!=='الفطور'?'thu':d==='الجمعة'&&m==='الفطور'?'fri':'def',o=mg(g,m),f=mg('def',m);return{t:o.t||f.t||'',m:o.m||f.m||''}};
+function setM(g,m,f,v){db.mp[g]=db.mp[g]||{};db.mp[g][m]=db.mp[g][m]||{};db.mp[g][m][f]=v;save();render()}
+const mIn=(g,m)=>`<div class="f"><b>${m}</b><input type="time" value="${esc(mg(g,m).t||'')}" onchange="setM('${g}','${m}','t',this.value)"><input placeholder="قائمة الوجبة" value="${esc(mg(g,m).m||'')}" onchange="setM('${g}','${m}','m',this.value.trim())"></div>`;
+const idbDo=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('internat-docs',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,tx=d.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>{d.close();ok(r&&r.result)};tx.onerror=()=>no(tx.error)}});
+async function upDoc(k,inp){const f=inp.files[0];if(!f)return;try{await idbDo('readwrite',s=>s.put(f,k));db.docs[k]={name:f.name,size:f.size,d:today()};save();render()}catch(e){alert('تعذّر حفظ الملف على هذا الجهاز')}}
+async function openDoc(k){try{const f=await idbDo('readonly',s=>s.get(k));if(f)window.open(URL.createObjectURL(f),'_blank')}catch(e){}}
+async function delDoc(k,b){if(!b.dataset.s){b.dataset.s=1;b.textContent='تأكيد؟';setTimeout(()=>{b.dataset.s='';b.textContent='حذف'},3000);return}try{await idbDo('readwrite',s=>s.delete(k))}catch(e){}delete db.docs[k];save();render()}
+function prog(){
+  return `<div class="card"><h2>برنامج الوجبات الأسبوعي</h2><p class="mu">البرنامج الموحد لكل الأيام</p>${ML.map(m=>mIn('def',m)).join('')}
+  <p class="mu">الخميس: الغداء والعشاء (يُترك فارغًا إن كان كالموحد)</p>${['الغداء','العشاء'].map(m=>mIn('thu',m)).join('')}
+  <p class="mu">الجمعة: الفطور</p>${mIn('fri','الفطور')}</div>
+  <div class="card"><h2>الجدول الأسبوعي</h2><div style="overflow-x:auto"><table class="tb"><tr><th>اليوم</th>${ML.map(m=>`<th>${m}</th>`).join('')}</tr>${WD.map(d=>`<tr><td>${d}</td>${ML.map(m=>{const x=mealOf(d,m);return `<td>${esc(x.t)}${x.t&&x.m?' · ':''}${esc(x.m)}</td>`}).join('')}</tr>`).join('')}</table></div></div>
+  <div class="card"><h2>الوثائق (PDF)</h2><p class="mu">تُحفظ الملفات على هذا الجهاز.</p>${DOCS.map(([k,t])=>{const d=db.docs[k];return `<div class="row"><span><b>${t}</b>${d?`<br><span class="mu">${esc(d.name)} · ${d.d}</span>`:'<br><span class="mu">لم يُرفع بعد</span>'}</span><span>${d?`<button class="b s" onclick="openDoc('${k}')">فتح</button> <button class="b d" onclick="delDoc('${k}',this)">حذف</button> `:''}<label class="b s" style="display:inline-block">${d?'استبدال':'رفع'}<input type="file" accept="application/pdf" hidden onchange="upDoc('${k}',this)"></label></span></div>`}).join('')}</div>`;
+}
+function gsr(){
+  const v=nz($('#gs').value.trim()),o=$('#sr');if(v.length<2){o.innerHTML='';return}
+  const W=v.split(/\s+/),m=n=>W.every(w=>nz(n).includes(w)),S=db.res.filter(r=>m(r.name)),I=db.items.filter(i=>m(i.name));
+  o.innerHTML=`<div class="card np"><h2>نتائج البحث</h2>${S.map(r=>`<div class="row" style="cursor:pointer" onclick="gotoS('${r.id}')"><span>👨‍🎓 <b>${esc(r.name)}</b> <span class="mu">${bedL(r)} · طاولة ${r.tb||'—'}</span></span></div>`).join('')}${I.map(i=>`<div class="row" style="cursor:pointer" onclick="gotoI('${i.id}')"><span>📦 <b>${esc(i.name)}</b> <span class="mu">${i.meal||''}</span></span><span>${qty(i)} ${i.u}</span></div>`).join('')}${S.length||I.length?'':'<div class="mu">لا نتائج.</div>'}</div>`;
+  scrollTo(0,0);
+}
+function gotoS(id){const r=db.res.find(x=>x.id===id);if(!r)return;q=r.name;fc='';ed=id;tab='res';$('#gs').value='';$('#sr').innerHTML='';render();scrollTo(0,0)}
+function gotoI(id){const i=db.items.find(x=>x.id===id);if(!i)return;sel=id;OP[i.meal||'أخرى']=true;tab='stock';$('#gs').value='';$('#sr').innerHTML='';render();scrollTo(0,0)}
 let wsel='';
 function stf(){
   const W=db.wr.slice().sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t)).slice(0,10);
@@ -217,13 +257,13 @@ const streak=(id,v)=>{let n=0,d=new Date(v+'T12:00:00');for(;;){const x=(db.att[
 const qrSvg=t=>{try{if(qrcode.stringToBytesFuncs&&qrcode.stringToBytesFuncs['UTF-8'])qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag(3,0)}catch(e){return '<div class="mu">تعذّر إنشاء الرمز، افتح التطبيق مرة مع الإنترنت.</div>'}};
 const lnk=x=>location.origin+location.pathname+'#'+x;
 const topBox=(l,q)=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:10px 0">${l}<div class="qr">${q}</div></div>`;
-const sTop=r=>topBox(r.pic?`<img src="${r.pic}" style="width:110px;height:140px;object-fit:cover;border:1px solid #888">`:`<div class="mu" style="width:110px;height:140px;border:1px dashed #888;display:flex;align-items:center;justify-content:center">الصورة</div>`,qrSvg([db.inst||'','بطاقة طالب','الاسم: '+r.name,'الفئة: '+sxO(r)+' · '+ctO(r)+(r.lv?' · '+r.lv:''),'رقم المرقد: '+(r.bd||'—'),'الطاولة: '+(r.tb||'—')+' · الكرسي: '+(r.ch||'—'),'الولي: '+((r.gn||'')+' '+(r.ph||'')).trim(),lnk('s='+r.id)].join('\n')));
+const sTop=r=>topBox(r.pic?`<img src="${r.pic}" style="width:110px;height:140px;object-fit:cover;border:1px solid #888">`:`<div class="mu" style="width:110px;height:140px;border:1px dashed #888;display:flex;align-items:center;justify-content:center">الصورة</div>`,qrSvg([db.inst||'','بطاقة طالب','الاسم: '+r.name,'الفئة: '+sxO(r)+' · '+ctO(r)+(r.lv?' · '+r.lv:''),'المرقد: '+bedL(r),'الطاولة: '+(r.tb||'—')+' · الكرسي: '+(r.ch||'—'),'الولي: '+((r.gn||'')+' '+(r.ph||'')).trim(),lnk('s='+r.id)].join('\n')));
 const iTop=i=>topBox('<div></div>',qrSvg([db.inst||'','بطاقة مادة','المادة: '+i.name,'الوجبة: '+(i.meal||''),'الكمية يوم '+today()+': '+qty(i)+' '+i.u,'حد التنبيه: '+i.min,lnk('i='+i.id)].join('\n')));
 function rdoc(){
   const v=rvv(),T={a1:['تقرير الغياب (المصنفون)','إلى السيد الحارس العام الخارجي'],a2:['تقرير الغياب (غير المصنفين)','إلى السيد المدير'],sf:[rv.one?'تقرير عن عمل ناقص':'تقرير متابعة أعمال العاملين'+(rv.role?' · '+rv.role:''),''],out:['تقرير الصادر '+(rv.p==='d'?'اليومي':'الشهري'),''],in:['تقرير الوارد '+(rv.p==='d'?'اليومي':'الشهري'),''],card:[rv.ck==='s'?'بطاقة الطالب':'بطاقة المخزون','']}[rv.t],sec=[];
   let top='';if(rv.t==='card'){
     if(rv.ck==='s'){const r=db.res.find(x=>x.id===rv.cid)||{},rm=db.rooms.find(x=>x.id===r.room),A=Object.keys(db.att).sort().filter(d=>db.att[d][r.id]&&db.att[d][r.id]!=='حاضر');
-      sec.push({h:'المعلومات',H:['البيان','القيمة'],B:[['الاسم',r.name],['الجنس',sxO(r)],['الفئة',ctO(r)],['المستوى',r.lv||''],['رقم المرقد (السرير)',r.bd||''],['الطاولة',r.tb||''],['كرسي الطاولة',r.ch||''],['اسم الولي',r.gn||''],['هاتف الولي',r.ph||''],['الأصل',r.og||''],['تاريخ التسجيل',r.d||'']]});
+      sec.push({h:'المعلومات',H:['البيان','القيمة'],B:[['الاسم',r.name],['الجنس',sxO(r)],['الفئة',ctO(r)],['المستوى',r.lv||''],['الغرفة',rm?rm.name:''],['رقم السرير',r.bd||''],['الطاولة',r.tb||''],['كرسي الطاولة',r.ch||''],['اسم الولي',r.gn||''],['هاتف الولي',r.ph||''],['الأصل',r.og||''],['تاريخ التسجيل',r.rd||'']]});
       sec.push({h:'سجل الغياب',e:'لا غياب مسجل',n:'عدد الأيام: '+A.length,H:['التاريخ','الحالة','السبب'],B:A.map(d=>[d,db.att[d][r.id],db.rs[d+'|'+r.id]||''])});top=sTop(r)}
     else{const i=db.items.find(x=>x.id===rv.cid)||{id:'',name:'؟',u:'',min:0},d=dl(i);let b=0;
       sec.push({h:'المعلومات',H:['البيان','القيمة'],B:[['السلعة',i.name],['الوجبة',i.meal||''],['الوحدة',i.u],['الكمية الحالية',qty(i)+' '+i.u],['حد التنبيه',i.min],['تُخزَّن أكثر من سنة',i.dur?'نعم':'لا'],['متوسط الصادر الشهري',mo(i)+' '+i.u],['تكفي',d!==null?d+' يوم':'—']]});
