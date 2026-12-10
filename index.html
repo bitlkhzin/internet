@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="القسم الداخلي">
+<title>القسم الداخلي</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--tx:#1f2a24;--mu:#6b756e;--pr:#1f6b4f;--pt:#fff;--bd:#ddd6c6;--wa:#b4531a;--er:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a17;--card:#1d2621;--tx:#e8eee9;--mu:#9aa7a0;--pr:#4fb88a;--pt:#0b1510;--bd:#2f3b34;--wa:#e0914f;--er:#f2766d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a17;--card:#1d2621;--tx:#e8eee9;--mu:#9aa7a0;--pr:#4fb88a;--pt:#0b1510;--bd:#2f3b34;--wa:#e0914f;--er:#f2766d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Traditional Arabic","Amiri","Noto Naskh Arabic",serif;font-size:19px;line-height:1.5}
+header{background:var(--pr);color:var(--pt);padding:10px 14px}
+header h1{margin:0;font-size:23px}
+#clk{font-size:15px;opacity:.9}
+nav{display:flex;gap:6px;padding:8px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+nav button{flex:1;white-space:nowrap;font:inherit;padding:5px 12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px}
+nav button.on{background:var(--pr);color:var(--pt);border-color:var(--pr)}
+main{padding:10px;max-width:900px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
+.card h2{margin:0 0 8px;font-size:21px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.st{text-align:center;padding:8px;border:1px solid var(--bd);border-radius:8px}
+.st b{display:block;font-size:26px;color:var(--pr)}
+.wa{color:var(--wa)}.er{color:var(--er)}.mu{color:var(--mu);font-size:16px}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;width:100%}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:8px}
+.b{font:inherit;background:var(--pr);color:var(--pt);border:0;border-radius:8px;padding:6px 14px}
+.b.s{background:var(--bg);color:var(--tx);border:1px solid var(--bd);padding:3px 10px}
+.b.d{background:var(--bg);color:var(--er);border:1px solid var(--bd);padding:3px 10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--bd);flex-wrap:wrap}
+.row:last-child{border:0}
+.row select{width:auto}
+</style>
+</head>
+<body>
+<header><h1>القسم الداخلي · المؤسسة العتيقة</h1><div id="clk"></div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db={res:[],rooms:[],att:{},items:[],mv:[],fin:[]},tab='home',q='';
+try{const d=localStorage.getItem('internat');if(d)db=Object.assign(db,JSON.parse(d))}catch(e){}
+const save=()=>{try{localStorage.setItem('internat',JSON.stringify(db))}catch(e){}};
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let adate=today(),fm=today().slice(0,7);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const ST=['حاضر','غائب','مأذون','مريض'];
+const UN=['كلغ','لتر','وحدة','كيس'];
+const CI=['دعم وزارة الأوقاف','هبات المحسنين','مساهمات الأسر','مداخيل أخرى'];
+const CO=['الماء والكهرباء','الغاز','النظافة','الصيانة','تعويضات وأجور','النقل','مصاريف أخرى'];
+const dh=n=>(Math.round(n*100)/100)+' درهم';
+const occ=r=>db.res.filter(x=>x.room===r.id).length;
+const free=()=>db.rooms.find(r=>occ(r)<r.cap);
+const st=(id,d)=>(db.att[d]||{})[id]||'حاضر';
+const here=d=>db.res.filter(r=>!['غائب','مأذون'].includes(st(r.id,d))).length;
+const absn=id=>Object.values(db.att).filter(a=>a[id]==='غائب').length;
+const qty=i=>db.mv.filter(m=>m.item===i.id).reduce((a,m)=>a+(m.type==='in'?m.q:-m.q),0);
+const dl=i=>{const t=Date.now()-14*864e5,o=db.mv.filter(m=>m.item===i.id&&m.type==='out'&&new Date(m.d).getTime()>=t).reduce((a,m)=>a+m.q,0)/14;return o>0?Math.floor(qty(i)/o):null};
+const alert1=i=>{const d=dl(i);return qty(i)<=i.min||(d!==null&&d<=3)};
+const TABS=[['home','الرئيسية'],['res','الطلبة'],['att','الحضور'],['rooms','المهاجع'],['stock','المخزن'],['fin','المالية']];
+
+function clock(){$('#clk').textContent=new Date().toLocaleString('ar',{dateStyle:'full',timeStyle:'medium'})}
+setInterval(clock,1000);clock();
+function go(t){tab=t;render()}
+function render(){$('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');$('#main').innerHTML=({home,res,att,rooms,stock,fin})[tab]()}
+
+function home(){
+  const t=today(),n=db.res.length,h=here(t),ab=db.res.filter(r=>st(r.id,t)==='غائب');
+  const L=db.items.filter(alert1),un=db.res.filter(r=>!r.room).length;
+  return `<div class="card"><div class="grid">
+  <div class="st"><b>${n}</b>الطلبة</div><div class="st"><b>${h}</b>مبيت اليوم</div>
+  <div class="st"><b>${h*3}</b>وجبات اليوم</div><div class="st"><b class="er">${ab.length}</b>غائبون</div>
+  <div class="st"><b class="wa">${L.length}</b>مواد ناقصة</div></div></div>
+  ${ab.length?`<div class="card"><h2 class="er">غياب اليوم</h2>${ab.map(r=>`<div class="row"><span>${esc(r.name)}</span><span class="mu">${esc(r.gn||'')} ${esc(r.ph||'')}</span></div>`).join('')}</div>`:''}
+  ${L.length?`<div class="card"><h2 class="wa">تنبيه المقتصد</h2>${L.map(i=>{const d=dl(i);return `<div class="row"><span>${esc(i.name)}</span><span class="wa">${qty(i)} ${i.u}${d!==null?' · يكفي '+d+' يوم':''}</span></div>`}).join('')}</div>`:''}
+  ${un?`<div class="card wa">${un} طالب بلا مهجع — يُوزَّعون تلقائيًا عند إضافة مهجع.</div>`:''}
+  <div class="card"><h2>نسخة احتياطية</h2><textarea id="bk" rows="3" placeholder="الصق هنا نسخة محفوظة لاستيرادها"></textarea>
+  <p><button class="b s" onclick="exp()">تصدير</button> <button class="b s" onclick="imp()">استيراد</button></p>
+  <div class="mu">تُحفظ البيانات تلقائيًا على هذا الجهاز. صدّر نسخة بين وقت وآخر.</div></div>`;
+}
+function exp(){$('#bk').value=JSON.stringify(db);$('#bk').select()}
+function imp(){try{const d=JSON.parse($('#bk').value);if(d&&d.res){db=Object.assign({res:[],rooms:[],att:{},items:[],mv:[],fin:[]},d);save();render()}}catch(e){$('#bk').value='نسخة غير صالحة'}}
+
+function res(){
+  return `<div class="card"><h2>تسجيل طالب</h2><div class="f">
+  <input id="n" placeholder="الاسم الكامل"><input id="lv" placeholder="المستوى (حفظ، متون...)"><input id="og" placeholder="الأصل (الدوار / الإقليم)">
+  <input id="gn" placeholder="اسم الولي"><input id="ph" type="tel" placeholder="هاتف الولي"></div>
+  <button class="b" onclick="addRes()">إضافة (توزيع تلقائي على مهجع)</button></div>
+  <div class="card"><input placeholder="بحث..." value="${esc(q)}" oninput="q=this.value;$('#rows').innerHTML=rows()"><div id="rows">${rows()}</div></div>`;
+}
+function rows(){
+  const l=db.res.filter(r=>(r.name+(r.lv||'')+(r.og||'')).includes(q));
+  if(!l.length)return '<div class="mu">لا يوجد طلبة.</div>';
+  return l.map(r=>{const rm=db.rooms.find(x=>x.id===r.room),a=absn(r.id);
+  return `<div class="row"><span><b>${esc(r.name)}</b> <span class="mu">${esc(r.lv||'')} · ${esc(r.og||'')} · ${rm?esc(rm.name):'بلا مهجع'}<br>${esc(r.gn||'')} ${esc(r.ph||'')}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</span>
+  <button class="b d" onclick="del('res','${r.id}',this)">حذف</button></div>`}).join('');
+}
+function addRes(){
+  const name=$('#n').value.trim();if(!name)return;const r=free();
+  db.res.push({id:uid(),name,lv:$('#lv').value.trim(),og:$('#og').value.trim(),gn:$('#gn').value.trim(),ph:$('#ph').value.trim(),room:r?r.id:'',d:today()});
+  save();render();
+}
+function del(k,id,b){
+  if(!b.dataset.s){b.dataset.s=1;b.textContent='تأكيد؟';setTimeout(()=>{b.dataset.s='';b.textContent='حذف'},3000);return}
+  if(k==='room'){db.rooms=db.rooms.filter(x=>x.id!==id);db.res.forEach(r=>{if(r.room===id)r.room=''})}
+  else if(k==='res')db.res=db.res.filter(x=>x.id!==id);
+  else if(k==='item'){db.items=db.items.filter(x=>x.id!==id);db.mv=db.mv.filter(x=>x.item!==id)}
+  else if(k==='mv')db.mv=db.mv.filter(x=>x.id!==id);
+  else db.fin=db.fin.filter(x=>x.id!==id);
+  save();render();
+}
+
+function att(){
+  if(!db.att[adate]){db.att[adate]={};save()}
+  const c={};ST.forEach(s=>c[s]=0);db.res.forEach(r=>c[st(r.id,adate)]++);
+  return `<div class="card"><h2>تسجيل المبيت والإطعام</h2><div class="f"><input type="date" value="${adate}" onchange="adate=this.value||today();render()"></div>
+  <button class="b s" onclick="allP()">الكل حاضر</button>
+  <p class="mu">${ST.map(s=>s+': '+c[s]).join(' · ')}<br>وجبات اليوم المحسوبة: ${here(adate)*3} (الغائب والمأذون لا يُحتسبان). اليوم يُسجَّل تلقائيًا والافتراضي «حاضر».</p>
+  ${db.res.length?db.res.map(r=>`<div class="row"><span>${esc(r.name)}</span><select onchange="setA('${r.id}',this.value)">${ST.map(s=>`<option ${st(r.id,adate)===s?'selected':''}>${s}</option>`).join('')}</select></div>`).join(''):'<div class="mu">أضف الطلبة أولًا.</div>'}</div>`;
+}
+function setA(id,v){db.att[adate][id]=v;save();render()}
+function allP(){db.att[adate]={};save();render()}
+
+function rooms(){
+  return `<div class="card"><h2>إضافة مهجع</h2><div class="f"><input id="rn" placeholder="اسم المهجع"><input id="rc" type="number" min="1" placeholder="عدد الأسرّة" value="6"></div>
+  <button class="b" onclick="addRoom()">إضافة وتوزيع من بلا مهجع</button></div>
+  ${db.rooms.map(r=>{const m=db.res.filter(x=>x.room===r.id);
+  return `<div class="card"><div class="row"><b>${esc(r.name)} <span class="${m.length>=r.cap?'er':'mu'}">${m.length}/${r.cap}</span></b><button class="b d" onclick="del('room','${r.id}',this)">حذف</button></div>
+  <div class="mu">${m.map(x=>esc(x.name)).join('، ')||'شاغر'}</div></div>`}).join('')}`;
+}
+function addRoom(){
+  const name=$('#rn').value.trim(),cap=parseInt($('#rc').value)||0;if(!name||cap<1)return;
+  db.rooms.push({id:uid(),name,cap});
+  db.res.filter(r=>!r.room).forEach(r=>{const f=free();if(f)r.room=f.id});
+  save();render();
+}
+
+function stock(){
+  const I=db.items,mv=db.mv.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,12);
+  return `<div class="card"><h2>صنف جديد</h2><div class="f"><input id="sn" placeholder="المادة (دقيق، زيت...)"><select id="su">${UN.map(u=>`<option>${u}</option>`).join('')}</select><input id="si" type="number" placeholder="حد التنبيه" value="5"></div>
+  <button class="b" onclick="addI()">إضافة الصنف</button></div>
+  ${I.length?`<div class="card"><h2>تسجيل حركة</h2><div class="f"><select id="mi">${I.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>
+  <select id="mt"><option value="in">وارد (شراء)</option><option value="out">صادر (استهلاك)</option></select>
+  <input id="mq" type="number" placeholder="الكمية"><input id="mp" type="number" placeholder="الثمن الإجمالي (للوارد)"><input id="md" type="date" value="${today()}"></div>
+  <button class="b" onclick="addM()">تسجيل</button><div class="mu">ثمن الوارد يُحتسب تلقائيًا ضمن مصاريف الإطعام في المالية.</div></div>
+  <div class="card"><h2>المخزون</h2>${I.map(i=>{const d=dl(i);return `<div class="row"><span>${esc(i.name)} <b class="${alert1(i)?'wa':''}">${qty(i)} ${i.u}</b>${d!==null?` <span class="mu">يكفي ${d} يوم</span>`:''}${alert1(i)?' <span class="wa">ناقص</span>':''}</span><button class="b d" onclick="del('item','${i.id}',this)">حذف</button></div>`}).join('')}</div>
+  <div class="card"><h2>آخر الحركات</h2>${mv.map(m=>{const i=I.find(x=>x.id===m.item);return i?`<div class="row"><span>${m.d} · ${esc(i.name)} · ${m.type==='in'?'وارد':'صادر'} ${m.q} ${i.u}${m.p?' · '+dh(m.p):''}</span><button class="b d" onclick="del('mv','${m.id}',this)">حذف</button></div>`:''}).join('')||'<div class="mu">لا حركات.</div>'}</div>`:''}`;
+}
+function addI(){const name=$('#sn').value.trim();if(!name)return;db.items.push({id:uid(),name,u:$('#su').value,min:parseFloat($('#si').value)||0});save();render()}
+function addM(){const q=parseFloat($('#mq').value);if(!(q>0))return;const t=$('#mt').value;db.mv.push({id:uid(),item:$('#mi').value,type:t,q,p:t==='in'?(parseFloat($('#mp').value)||0):0,d:$('#md').value||today()});save();render()}
+
+function fin(){
+  const F=db.fin.filter(f=>f.d.startsWith(fm)),inc=F.filter(f=>f.t==='in').reduce((a,f)=>a+f.a,0);
+  const food=db.mv.filter(m=>m.type==='in'&&m.d.startsWith(fm)).reduce((a,m)=>a+m.p,0);
+  const oth=F.filter(f=>f.t==='out').reduce((a,f)=>a+f.a,0),out=food+oth;
+  const sd=Object.keys(db.att).filter(k=>k.startsWith(fm)).reduce((a,k)=>a+here(k),0);
+  return `<div class="card"><h2>الحالة الشهرية</h2><div class="f"><input type="month" value="${fm}" onchange="fm=this.value||today().slice(0,7);render()"></div>
+  <div class="grid"><div class="st"><b>${dh(inc)}</b>المداخيل</div><div class="st"><b class="wa">${dh(out)}</b>المصاريف</div><div class="st"><b class="${inc-out<0?'er':''}">${dh(inc-out)}</b>الرصيد</div></div>
+  <p class="mu">مصاريف الإطعام (من المخزن): ${dh(food)} · مصاريف أخرى: ${dh(oth)}<br>أيام الطلبة المسجلة: ${sd}${sd?' · كلفة الطالب اليومية: '+dh(out/sd):''}</p></div>
+  <div class="card"><h2>تسجيل مدخول أو مصروف</h2><div class="f"><select id="fc">${CI.map(c=>`<option value="in|${c}">+ ${c}</option>`).join('')}${CO.map(c=>`<option value="out|${c}">− ${c}</option>`).join('')}</select>
+  <input id="fa" type="number" placeholder="المبلغ بالدرهم"><input id="fd" type="date" value="${today()}"><input id="fn" placeholder="ملاحظة"></div><button class="b" onclick="addF()">تسجيل</button></div>
+  <div class="card">${F.sort((a,b)=>b.d.localeCompare(a.d)).map(f=>`<div class="row"><span>${f.d} · ${f.t==='in'?'+':'−'} ${esc(f.c)} · <b>${dh(f.a)}</b> <span class="mu">${esc(f.n||'')}</span></span><button class="b d" onclick="del('fin','${f.id}',this)">حذف</button></div>`).join('')||'<div class="mu">لا عمليات في هذا الشهر.</div>'}</div>`;
+}
+function addF(){const a=parseFloat($('#fa').value);if(!(a>0))return;const[t,c]=$('#fc').value.split('|');db.fin.push({id:uid(),t,c,a,d:$('#fd').value||today(),n:$('#fn').value.trim()});save();render()}
+
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
