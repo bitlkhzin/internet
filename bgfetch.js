@@ -1,0 +1,4 @@
+// أضف في أول ملف sw.js الحالي السطر:  importScripts('bgfetch.js');
+self.addEventListener('message',e=>{if(e.data==='bgping'&&e.source)e.source.postMessage('bgok')});
+const put=(k,b)=>new Promise((ok,no)=>{const q=indexedDB.open('internat-docs',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('f','readwrite');t.objectStore('f').put(b,k);t.oncomplete=()=>{d.close();ok()};t.onerror=()=>no(t.error)}});
+self.addEventListener('backgroundfetchsuccess',e=>{const bf=e.registration;e.waitUntil((async()=>{const rid=bf.id.split(':')[1];for(const rec of await bf.matchAll()){const r=await rec.responseReady;if(!r||!r.ok)continue;const m=rec.request.url.match(/(\d{3})\.mp3/);if(m)await put('q:'+rid+':'+(+m[1]),await r.blob())}e.updateUI({title:'اكتمل التنزيل ✓'})})())});
