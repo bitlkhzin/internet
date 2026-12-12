@@ -2867,13 +2867,13 @@ function fit1(){const r=document.querySelector('.rpt');if(!r||(ARV?ARM:isMon()))
 function unfit(){const r=document.querySelector('.rpt');if(r){r.style.zoom='';r.style.width=''}}
 function prt(p){if(!ARV){try{const d=rdoc();arcSave(d.T[0],d.v,d.html,isMon())}catch(e){}}document.body.classList.toggle('plain',!!p);fit1();window.print()}
 addEventListener('beforeprint',fit1);addEventListener('afterprint',()=>{document.body.classList.remove('plain');unfit()});
-async function arcSave(t,v,h,m){try{db.rps=db.rps||[];const id=t+'|'+v,o=db.rps.find(x=>x.id===id);if(o){o.ts=Date.now();o.m=m?1:0}else db.rps.push({id,t,v,ts:Date.now(),m:m?1:0});await idbDo('readwrite',z=>z.put(h,'rp:'+id));save()}catch(e){}}
+async function arcSave(t,v,h,m,sc,key){try{db.rps=db.rps||[];const id=key||(rv.t==='card'?'c'+(rv.ck==='s'?'s':rv.ck==='w'?'w':'i')+rv.cid:t+'|'+v),o=db.rps.find(x=>x.id===id),S=sc||(sec==='mq'?'mq':'gg');if(o){o.ts=Date.now();o.m=m?1:0;o.t=t;o.v=v;o.s=S}else db.rps.push({id,t,v,ts:Date.now(),m:m?1:0,s:S});await idbDo('readwrite',z=>z.put(h,'rp:'+id));save()}catch(e){}}
 async function arcPurge(){try{const L=db.rps||[],lim=Date.now()-365*864e5,old=L.filter(x=>x.ts<lim);if(!old.length)return;for(const x of old)await idbDo('readwrite',z=>z.delete('rp:'+x.id));db.rps=L.filter(x=>x.ts>=lim);save()}catch(e){}}
 setTimeout(arcPurge,2000);
 async function arcOpen(i){const x=db.rps[i];if(!x)return;ARM=x.m;ARV=(await idbDo('readonly',z=>z.get('rp:'+x.id)))||'<div class="mu">تعذّر فتح التقرير</div>';render()}
 async function arcDel(i){const x=db.rps[i];if(!x||!confirm('حذف هذا التقرير من الأرشيف؟'))return;try{await idbDo('readwrite',z=>z.delete('rp:'+x.id))}catch(e){}db.rps.splice(i,1);save();render()}
 function arcView(){return `<div class="card np"><button class="b" onclick="prt(0)">PDF مزخرف</button> <button class="b s" onclick="prt(1)">PDF عادي (ورقة بيضاء)</button> <button class="b s" onclick="ARV='';render()">رجوع</button></div><div class="card">${ARV}</div>`}
-function arcCard(){const L=(db.rps||[]).map((x,i)=>[x,i]).reverse();return `<div class="card np"><h2>التقارير المحفوظة</h2><p class="mu">تُحفظ تلقائيًا عند الطباعة أو التنزيل وتبقى سنة كاملة.</p>${L.map(([x,i])=>`<div class="row"><span><b>${esc(x.t)}</b> <span class="mu">${esc(x.v)} · تبقى حتى ${new Date(x.ts+365*864e5).toLocaleDateString('ar-MA-u-nu-latn')}</span></span><span><button class="b s" onclick="arcOpen(${i})">فتح</button> <button class="b d" onclick="arcDel(${i})">حذف</button></span></div>`).join('')||'<div class="mu">لا تقارير محفوظة بعد.</div>'}</div>`}
+function arcCard(){const cur=sec==='mq'?'mq':'gg',so=x=>x.s||(/الصادر|الوارد|المتطلبات|تكفي|ملصقات|باركود|المقتصد|المخزون|بطاقة مادة/.test(x.t)?'mq':'gg'),L=(db.rps||[]).map((x,i)=>[x,i]).filter(([x])=>so(x)===cur).reverse();return `<div class="card np"><h2>التقارير المحفوظة</h2><p class="mu">${cur==='mq'?'تقارير المقتصد وبطاقات المواد':'تقارير الحارس العام وبطاقات الطلبة'} — تُحفظ تلقائيًا (عند الطباعة أو التنزيل، وعند إضافة طالب أو مادة أو تعديلها أو حذفها) وتبقى سنة كاملة.</p>${L.map(([x,i])=>`<div class="row"><span><b>${esc(x.t)}</b> <span class="mu">${esc(x.v)} · تبقى حتى ${new Date(x.ts+365*864e5).toLocaleDateString('ar-MA-u-nu-latn')}</span></span><span><button class="b s" onclick="arcOpen(${i})">فتح</button> <button class="b d" onclick="arcDel(${i})">حذف</button></span></div>`).join('')||'<div class="mu">لا تقارير محفوظة بعد.</div>'}</div>`}
 function rep(){return ARV?arcView():rep0()+(rv.t==='card'?'':arcCard())}
 const qk=w=>w.replace(/ا/g,'');const qnm=s=>String(s||'').replace(/[\u0870-\u0877]/g,'ا').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D3-\u08FF]/g,'').replace(/[إأآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ة/g,'ه').replace(/ک/g,'ك');
 const qsk=w=>qnm(w).replace(/^(وال|فال|بال|كال|لل|ال|و|ف|ب|ل|ك|س)(?=.{3})/,'').replace(/[اويءئؤ]/g,'');
@@ -2903,6 +2903,16 @@ const KA=new Audio('data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAE
 function kaSync(){try{if(db.adhanOn)KA.play().catch(()=>{});else KA.pause()}catch(e){}}
 document.addEventListener('pointerdown',kaSync,{once:true});
 try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());navigator.serviceWorker&&navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('swr')){sessionStorage.setItem('swr','1');location.reload()}})}catch(e){}
+
+var SK={};
+function autoCard(k,id,note){const f=()=>{try{const o=[rv.t,rv.ck,rv.cid];rv.t='card';rv.ck=k;rv.cid=id;let d;try{d=rdoc()}finally{[rv.t,rv.ck,rv.cid]=o}const x=(k==='s'?db.res:db.items).find(y=>y.id===id);if(!x)return;arcSave(d.T[0]+': '+x.name+(note?' ('+note+')':''),d.v,(note?`<div style="text-align:center;color:#b00;font-weight:bold">${note} · ${today()}</div>`:'')+d.html,1,k==='i'?'mq':'gg','c'+k+id)}catch(e){}};clearTimeout(SK[k+id]);if(note)f();else SK[k+id]=setTimeout(f,1200)}
+{const _ar=addRes,_up=upd,_dl=del,_ai=addI,_am=addM,_ue=unitEd;
+addRes=function(){const n=db.res.length;_ar();db.res.slice(n).forEach(r=>autoCard('s',r.id))};
+upd=function(id,k,v){_up(id,k,v);autoCard('s',id)};
+del=function(k,id,b){if(b&&b.dataset.s){if(k==='res')autoCard('s',id,'منقطع');if(k==='item')autoCard('i',id,'محذوفة')}_dl(k,id,b)};
+addI=function(){const n=db.items.length;_ai();if(db.items.length>n)autoCard('i',db.items[db.items.length-1].id)};
+addM=function(){const n=db.mv.length;_am();if(db.mv.length>n)autoCard('i',db.mv[db.mv.length-1].item)};
+unitEd=function(id){_ue(id);autoCard('i',id)}}
 render();
 {const hm=location.hash.match(/^#([si])=(.+)$/);if(hm)card(hm[1],hm[2])}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
