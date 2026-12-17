@@ -3250,9 +3250,7 @@ function rdoc(){
       ti=I.reduce((a,m)=>a+m.q,0),to=O.reduce((a,m)=>a+m.q,0),by={};
       O.forEach(m=>{const k=ML.includes(m.n)?m.n:ML.includes(i.meal)?i.meal:'أخرى';by[k]=(by[k]||0)+m.q});
       return{i,o:rnd(o),ti:rnd(ti),to:rnd(to),c:rnd(o+ti-to),ni:I.length,no:O.length,by}}).filter(r=>r.o||r.ti||r.to||r.c).sort((a,b)=>a.i.name.localeCompare(b.i.name,'ar'));
-    SC.push({h:'ملخص '+R.N,e:'',n:'من '+R.a+' إلى '+R.b,H:['البيان','العدد'],B:[['مواد تحركت أو بقي لها رصيد',R0.length],['عمليات الوارد',R0.reduce((a,r)=>a+r.ni,0)],['عمليات الصادر',R0.reduce((a,r)=>a+r.no,0)],['مواد بلا حركة ولا رصيد',db.items.length-R0.length]]});
-    SC.push({h:'الوارد والصادر (المستهلك) لكل مادة',e:'لا حركات في هذه الفترة',n:'رصيد آخر السنة = رصيد أول السنة + الوارد − الصادر',H:['#','المادة','الوحدة','رصيد أول السنة','الوارد','الصادر','رصيد آخر السنة'],B:R0.map((r,k)=>[k+1,r.i.name,r.i.u,r.o||'',r.ti||'',r.to||'',r.c])});
-    SC.push({h:'الصادر حسب الوجبة',e:'لا صادر في هذه الفترة',n:'',H:['#','المادة','الوحدة',...OR,'المجموع'],B:R0.filter(r=>r.to).map((r,k)=>[k+1,r.i.name,r.i.u,...OR.map(m=>r.by[m]?rnd(r.by[m]):''),r.to])})}
+    SC.push({h:'حصيلة '+R.N,e:'لا حركات في هذه الفترة',n:'الوارد يشمل رصيد أول السنة. رصيد آخر السنة = الوارد − الصادر',H:['المادة','الوحدة','الوارد','الصادر','رصيد آخر السنة'],B:R0.map(r=>[r.i.name,r.i.u,rnd(r.o+r.ti),r.to,r.c])})}
   else if(rv.t==='rq'||rv.t==='ys'){const L=db.items.filter(i=>rv.t==='rq'?inRq(i):exS(i));SC.push({h:'',e:'لا توجد مواد',n:'عدد المواد: '+L.length,H:['#','المادة','الكمية الحالية','تكفي','البيان'],B:L.map((i,k)=>[k+1,i.name,qty(i)+' '+i.u,dl(i)!==null?dl(i)+' يوم':'—',why(i)])})}
   else if(rv.t==='mg'){const m=v,Ab={},nm=id=>(db.res.find(x=>x.id===id)||{name:'؟'}).name;
     Object.keys(db.att).filter(d=>d.startsWith(m)).forEach(d=>Object.entries(db.att[d]).forEach(([id,x])=>{if(x!=='حاضر'){Ab[id]=Ab[id]||{};Ab[id][x]=(Ab[id][x]||0)+1}}));
@@ -3268,11 +3266,11 @@ function rdoc(){
   else{const OR=['الفطور','الغداء','العشاء','أخرى'],it=m=>db.items.find(x=>x.id===m.item)||{name:'؟',u:'',meal:''},day=v.length===10,
       sub=m=>rv.t==='in'?(m.n||''):(OR.includes(m.n)?m.n:OR.includes(it(m).meal)?it(m).meal:'أخرى'),D={};
     db.mv.filter(m=>m.type===rv.t&&m.d&&m.d.startsWith(v)).forEach(m=>{const s2=sub(m),i=it(m);D[m.d]=D[m.d]||{};D[m.d][s2]=D[m.d][s2]||{};const o=D[m.d][s2][m.item]=D[m.d][s2][m.item]||{n:i.name,u:i.u,q:0};o.q+=m.q});
-    const B=[];let c=0;
-    Object.keys(D).sort().forEach(d=>{if(!day)B.push({g:fd(d)});
-      Object.keys(D[d]).sort((a,b)=>rv.t==='out'?OR.indexOf(a)-OR.indexOf(b):a.localeCompare(b,'ar')).forEach(sn=>{if(sn)B.push({g:(rv.t==='in'?'المورد / الزبون: ':'الوجبة: ')+sn,l:2});
-        Object.values(D[d][sn]).sort((a,b)=>a.n.localeCompare(b.n,'ar')).forEach(x=>B.push([++c,x.n,rnd(x.q)+' '+x.u]))})});
-    SC.push({h:'',e:'لا حركات في هذه الفترة',n:'عدد المواد: '+c,H:['#','المادة','الكمية'],B})}
+    const out=rv.t==='out',B=[],add=(o,x)=>{const k=x.n+'|'+x.u;o[k]=o[k]||{n:x.n,u:x.u,q:0};o[k].q+=x.q},srt=o=>Object.values(o).sort((a,b)=>a.n.localeCompare(b.n,'ar')),names=new Set();
+    Object.values(D).forEach(g=>Object.values(g).forEach(o=>Object.values(o).forEach(x=>names.add(x.n))));
+    if(day)Object.values(D).forEach(g=>Object.keys(g).sort((a,b)=>out?OR.indexOf(a)-OR.indexOf(b):a.localeCompare(b,'ar')).forEach(sn=>srt(g[sn]).forEach(x=>B.push([sn||'—',x.n,rnd(x.q)+' '+x.u]))));
+    else{const M={};Object.values(D).forEach(g=>Object.values(g).forEach(o=>Object.values(o).forEach(x=>add(M,x))));srt(M).forEach(x=>B.push([x.n,rnd(x.q)+' '+x.u]))}
+    SC.push({h:'',e:'لا حركات في هذه الفترة',n:'عدد المواد: '+names.size,H:day?[out?'الوجبة':'اسم الزبون','المادة','الكمية']:['المادة','الكمية'],B})}
 
 
   SC.splice(0,SC.length,...SC.map(tidy));
