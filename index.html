@@ -3355,5 +3355,46 @@ clock();render();abInit();
 {const hm=location.hash.match(/^#([si])=(.+)$/);if(hm)card(hm[1],hm[2])}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+<script>
+/* إرسال التقارير إلى المدير والحارس العام الخارجي */
+const rpPh=()=>db.ph||{dir:'',gs:''};
+function rpNum(v){let n=String(v||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'').replace(/^00/,'');return n[0]==='0'?'212'+n.slice(1):n}
+function rpSave(){db.ph={dir:document.getElementById('rpd').value.trim(),gs:document.getElementById('rpg').value.trim()};save();alert('✓ حُفظ الرقمان')}
+function rpNight(d){
+ const L=[`*تقرير القسم الداخلي* ${db.inst||''}`,`التاريخ: ${d}`];
+ if(!db.att[d])L.push('⚠️ لم يُسجَّل الحضور لهذا اليوم');
+ else for(const [sx,h] of [['ذكر','الطلبة'],['أنثى','الطالبات']]){
+  const R=db.res.filter(r=>r.sx===sx),A=R.filter(r=>st(r.id,d)!=='حاضر');
+  L.push('',`*${h}*: المجموع ${R.length}، الحاضرون ${R.filter(r=>!['غائب','مأذون'].includes(st(r.id,d))).length}`);
+  A.forEach((r,i)=>{const rm=db.rooms.find(x=>x.id===r.room),why=db.rs[d+'|'+r.id];L.push(`${i+1}. ${r.name} - ${st(r.id,d)}${r.lv?' - '+r.lv:''}${rm?' - '+rm.name:''}${why?' ('+why+')':''}`)});
+  if(!A.length)L.push('لا غياب ولا ملاحظات');
+ }
+ const I=(db.inc||[]).filter(x=>x.d===d),N=(db.nt||[]).filter(x=>x.d===d);
+ if(I.length)L.push('','*الوقائع*',...I.map(x=>'- '+[x.p,x.w].filter(Boolean).join(': ')));
+ if(N.length)L.push('','*ملاحظات*',...N.map(x=>'- '+[x.t,x.x].filter(Boolean).join(': ')));
+ const x=(document.getElementById('rpx')||{}).value;if(x&&x.trim())L.push('','*إضافة*',x.trim());
+ return L.join('\n')}
+const rpPend=()=>db.mv.filter(m=>m.type==='in'&&!m.o&&!m.sn&&(m.pend||m.d===today()));
+function rpStock(){return [`*وارد المقتصدية* ${db.inst||''}`,...rpPend().map(m=>{const it=db.items.find(i=>i.id===m.item)||{};return `- ${it.name||'مادة'}: ${m.q} ${it.u||''} بتاريخ ${m.d||today()}${m.n?' - '+m.n:''}`})].join('\n')}
+function rpSend(who,kind,via){
+ const n=rpNum(rpPh()[who]);if(!n){alert('أدخل رقم الهاتف واحفظه أولًا');return}
+ if(kind==='s'&&!rpPend().length){alert('لا يوجد وارد جديد');return}
+ const t=encodeURIComponent(kind==='s'?rpStock():rpNight(document.getElementById('rpdt').value||today()));
+ if(via==='w')window.open('https://wa.me/'+n+'?text='+t,'_blank');else location.href='sms:+'+n+(/iPhone|iPad/.test(navigator.userAgent)?'&':'?')+'body='+t}
+function rpDone(){if(!confirm('هل أُرسلت الرسالة فعلًا؟'))return;rpPend().forEach(m=>{m.sn=1;delete m.pend});save();rpUI();rpUI()}
+function rpUI(){
+ let d=document.getElementById('rpp');if(d){d.remove();return}
+ if(sec!=='gg'&&sec!=='mq'){alert('ادخل أولًا إلى قسم الحارس العام أو المقتصد');return}
+ const p=rpPh(),two=(w,k,l)=>`<p>${l}: <button class="b" onclick="rpSend('${w}','${k}','w')">واتساب</button> <button class="b s" onclick="rpSend('${w}','${k}','s')">SMS</button></p>`;
+ d=document.createElement('div');d.id='rpp';d.className='card np';d.style.cssText='position:fixed;left:8px;right:8px;bottom:120px;z-index:60;max-height:70vh;overflow:auto';
+ d.innerHTML=`<b>إرسال التقارير</b>
+ <p>هاتف المدير<input id="rpd" type="tel" dir="ltr" value="${esc(p.dir)}">هاتف الحارس العام الخارجي<input id="rpg" type="tel" dir="ltr" value="${esc(p.gs)}"><button class="b s" onclick="rpSave()">حفظ الرقمين</button></p>`+
+ (sec==='gg'?`<hr><b>تقرير الليلة</b><input id="rpdt" type="date" value="${today()}"><textarea id="rpx" placeholder="ملاحظات ومواصفات إضافية"></textarea>${two('dir','n','إلى المدير')}${two('gs','n','إلى الحارس العام الخارجي')}`
+ :`<hr><b>الوارد غير المرسل: ${rpPend().length}</b>${two('dir','s','إلى المدير')}<button class="b s" onclick="rpDone()">تم الإرسال</button>`)+
+ `<p><button class="b s" onclick="rpUI()">إغلاق</button></p>`;
+ document.body.appendChild(d)}
+{const b=document.createElement('button');b.className='b np';b.textContent='📨';b.style.cssText='position:fixed;left:8px;bottom:120px;z-index:50';b.onclick=rpUI;document.body.appendChild(b)}
+{const _m=addM;addM=function(){const n=db.mv.length;_m();if(db.mv.length>n){const m=db.mv[db.mv.length-1];if(m.type==='in'&&!m.o){m.pend=1;save();if(!document.getElementById('rpp'))rpUI()}}}}
+</script>
 </body>
 </html>
