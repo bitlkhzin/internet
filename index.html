@@ -3394,5 +3394,15 @@ function rpUI(){
 {const b=document.createElement('button');b.className='b np';b.textContent='📨';b.style.cssText='position:fixed;left:8px;bottom:120px;z-index:50';b.onclick=rpUI;document.body.appendChild(b)}
 {const _m=addM;addM=function(){const n=db.mv.length;_m();if(db.mv.length>n){const m=db.mv[db.mv.length-1];if(m.type==='in'&&!m.o){m.pend=1;save();if(!document.getElementById('sndPanel'))rpUI()}}}}
 </script>
+<script>
+/* بطاقة إرسال التقارير الظاهرة في الصفحة الرئيسية */
+{const _r=render;render=function(){_r();
+ if(tab!=='home'||(sec!=='gg'&&sec!=='mq'))return;
+ const p=rpPh(),h=document.querySelector('#main .pt');if(!h)return;
+ h.insertAdjacentHTML('afterend',`<div class="card np"><b>${sec==='gg'?'📨 تقرير الليلة (المدير والحارس العام الخارجي)':'📨 إرسال الوارد إلى المدير ('+rpPend().length+')'}</b><p class="mu">المدير: <bdi>${esc(p.dir||'لم يُدخل')}</bdi>${sec==='gg'?' · الحارس العام الخارجي: <bdi>'+esc(p.gs||'لم يُدخل')+'</bdi>':''}</p><button class="b" style="width:100%" onclick="rpUI()">إدخال رقم الهاتف وإرسال التقرير</button></div>`)};
+ const _s=rpSave;rpSave=function(){_s();render()};
+ const _d=rpDone;rpDone=function(){_d();render()};
+ render()}
+</script>
 </body>
 </html>
