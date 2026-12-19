@@ -2911,8 +2911,8 @@ function res(){
 function rows(){
   const W=nz(q.trim()).split(/\s+/).filter(Boolean),l=db.res.filter(r=>{const n=nz(r.name+' '+(r.lv||''));return W.every(w=>n.includes(w))&&(!fc||ctO(r)===fc)});
   if(!l.length)return '<div class="mu">لا يوجد طلبة.</div>';
-  return l.map(r=>{const rm=db.rooms.find(x=>x.id===r.room),a=absn(r.id);
-  return `<div style="border-bottom:1px dashed var(--bd);padding:6px 0"><div style="cursor:pointer" onclick="ed=ed==='${r.id}'?'':'${r.id}';render()"><b>${esc(r.name)}</b> <span class="mu">${sxO(r)==='ذكر'?'♂':'♀'} ${ctO(r)}${r.lv?' · '+r.lv:''} · ${bedL(r)} · طاولة ${r.tb||'—'} كرسي ${r.ch||'—'}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</div>${ed===r.id?edit(r):''}</div>`}).join('');
+  let ps='';return l.map(r=>{const rm=db.rooms.find(x=>x.id===r.room),a=absn(r.id),m=sxO(r)==='ذكر',H=sxO(r)!==ps?(ps=sxO(r),`<div style="margin:10px 0 4px;font-weight:bold;color:${m?'#2b6cb0':'#c05080'}">${m?'👦 الطلبة الذكور':'👧 الطالبات الإناث'} (${l.filter(x=>sxO(x)===ps).length})</div>`):'';
+  return `${H}<div style="border-bottom:1px dashed var(--bd);padding:6px 0"><div style="cursor:pointer" onclick="ed=ed==='${r.id}'?'':'${r.id}';render()"><span style="font-size:12px;padding:1px 7px;border-radius:9px;border:1px solid ${m?'#2b6cb0':'#c05080'};color:${m?'#2b6cb0':'#c05080'}">${m?'ذكر':'أنثى'}</span> <b>${esc(r.name)}</b> <span class="mu">${ctO(r)}${r.lv?' · '+r.lv:''} · ${bedL(r)} · طاولة ${r.tb||'—'} كرسي ${r.ch||'—'}</span>${a>=3?` <span class="er">غاب ${a} أيام</span>`:''}</div>${ed===r.id?edit(r):''}</div>`}).join('');
 }
 function edit(r){
   const T=TB[sxO(r)];
@@ -3562,6 +3562,12 @@ async function xl2tsv(buf){
  for(const r of X(await rd(sh)).getElementsByTagName('row')){const o=[];for(const c of r.getElementsByTagName('c')){const col=(c.getAttribute('r')||'').replace(/\d/g,'').split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1,t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let x='';if(t==='s'&&v)x=SS[+v.textContent]||'';else if(t==='inlineStr')x=[...c.getElementsByTagName('t')].map(z=>z.textContent).join('');else if(v)x=v.textContent;o[col]=x.replace(/[\t\r\n]+/g,' ').trim()}rows.push(Array.from(o,x=>x||'').join('\t'))}
  return rows.join('\n')}
 async function mgFile(k,inp){const f=inp.files[0];if(!f)return;try{MG.t[k]=/\.xlsx$/i.test(f.name)?await xl2tsv(await f.arrayBuffer()):await f.text();mgPreview(k)}catch(e){MG.msg='تعذّرت قراءة الملف. افتحه في Excel وانسخ الجدول والصقه هنا.';MG.k=k;render()}}
+</script>
+<script>
+/* ترتيب الطلبة: السادس، الخامس، الرابع، الثالث، ثم غير المصنفين؛ وفي كل صنف الذكور ثم الإناث */
+{const LO={'السادس':0,'الخامس':1,'الرابع':2,'الثالث':3},K=r=>ctO(r)==='غير مصنف'?5:(LO[r.lv]===undefined?4:LO[r.lv]);
+ window.sortRes=()=>{db.res.sort((a,b)=>(sxO(a)==='ذكر'?0:1)-(sxO(b)==='ذكر'?0:1)||K(a)-K(b)||String(a.name).localeCompare(String(b.name),'ar'))};
+ const _r=render;render=function(){try{sortRes()}catch(e){}_r()};try{sortRes()}catch(e){}}
 </script>
 </body>
 </html>
