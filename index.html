@@ -2470,18 +2470,23 @@ const st=(id,d)=>(db.att[d]||{})[id]||'حاضر';
 const here=d=>db.res.filter(r=>!['غائب','مأذون','آخر'].includes(st(r.id,d))).length;
 const absn=id=>Object.values(db.att).filter(a=>a[id]==='غائب').length;
 const qty=i=>db.mv.filter(m=>m.item===i.id).reduce((a,m)=>a+(m.type==='in'?m.q:-m.q),0);
-const DAYMS=864e5,hist=i=>{const ds=db.mv.filter(m=>m.item===i.id&&m.d).map(m=>new Date(m.d).getTime()).filter(t=>t>0);return ds.length?Math.max(1,Math.ceil((Date.now()-Math.min(...ds))/DAYMS)):0};
+const DAYMS=864e5;
+/* بداية تتبّع المخارج: أقدم مخروج مسجَّل في الخزين كله. لا تقدير قبل اكتمال أسبوع كامل */
+const hist=()=>{const ds=db.mv.filter(m=>m.type==='out'&&m.d).map(m=>new Date(m.d).getTime()).filter(t=>t>0);return ds.length?Math.ceil((Date.now()-Math.min(...ds))/DAYMS):0};
+const estOK=()=>hist()>=7;
 const outIn=(i,n)=>db.mv.filter(m=>m.item===i.id&&m.type==='out'&&m.d&&Date.now()-new Date(m.d).getTime()<=n*DAYMS).reduce((a,m)=>a+m.q,0);
-/* المعدل اليومي: أسبوع واحد في البداية، ثم شهر، ثم متوسط المدة كلها (حتى سنة) كلما تراكمت البيانات */
-const rate=i=>{const H=hist(i);if(!H)return 0;const w=H<30?7:H<90?30:Math.min(H,365);return outIn(i,w)/Math.min(w,H)};
+/* أسبوع كامل في البداية، ثم شهر كامل، ثم متوسط المدة كلها (حتى سنة) فيتبع ارتفاع المخارج ونزولها */
+const rate=i=>{const H=hist();if(H<7)return 0;const w=H<30?7:H<90?30:Math.min(H,365);return outIn(i,w)/w};
 const r1=x=>Math.round(x*10)/10,wk=i=>r1(rate(i)*7),mo=i=>r1(rate(i)*30),yrE=i=>r1(rate(i)*365);
 const dl=i=>{const r=rate(i);return r>0?Math.floor(qty(i)/r):null};
 const lowS=i=>qty(i)<=i.min&&(i.min>0||db.mv.some(m=>m.item===i.id));
 const nearS=i=>{const d=dl(i);return d!==null&&d<=21};
 const exS=i=>mo(i)>0&&qty(i)>12*mo(i);
-const inRq=i=>!exS(i)&&(alert1(i)||(db.rq||[]).includes(i.id));
-const rqBtn=i=>exS(i)?'<span class="ex">تكفي سنة · لا إضافة</span>':alert1(i)?'<span class="wa">ضمن المتطلبات</span>':(db.rq||[]).includes(i.id)?`<button class="b s" onclick="rqT('${i.id}')">إزالة من المتطلبات</button>`:`<button class="b s" onclick="rqT('${i.id}')">+ للمتطلبات</button>`;
-function rqT(id){db.rq=db.rq||[];const k=db.rq.indexOf(id);k<0?db.rq.push(id):db.rq.splice(k,1);save();render()}
+const dis=i=>{const d=(db.rqd||{})[i.id];return d!==undefined&&qty(i)<=d};
+const inRq=i=>!exS(i)&&((alert1(i)&&!dis(i))||(db.rq||[]).includes(i.id));
+const rqBtn=i=>exS(i)?'<span class="ex">تكفي سنة · لا إضافة</span>':inRq(i)?`<button class="b s" onclick="rqX('${i.id}')">إزالة من المتطلبات</button>`:`<button class="b s" onclick="rqT('${i.id}')">+ للمتطلبات</button>`;
+function rqT(id){db.rq=db.rq||[];const k=db.rq.indexOf(id);k<0?db.rq.push(id):db.rq.splice(k,1);if(db.rqd)delete db.rqd[id];save();render()}
+function rqX(id){const i=db.items.find(x=>x.id===id);if(!i)return;db.rq=(db.rq||[]).filter(x=>x!==id);db.rqd=db.rqd||{};db.rqd[id]=qty(i);save();render()}
 const why=i=>exS(i)?'الكمية تكفي لأكثر من سنة':lowS(i)?'ناقص':nearS(i)?'يكفي نحو '+Math.max(1,Math.ceil(dl(i)/7))+' أسابيع ('+dl(i)+' يوم) — يُطلب':'مضاف يدويًا';
 let sk='all',sec=(()=>{try{return sessionStorage.getItem('bzsec')||''}catch(e){return ''}})(),wc='';
 const SEC={gg:['res','att','rooms','stf','inw','fac','prog','rep'],mq:['stock','prog','rep']},RSEC={gg:['a1','a2','sf','inc','inw','fac','rpr','tbl','yg','mg'],mq:['out','in','yr','rq','ys','lbl','sq','mg']},SECN={gg:'قسم الحارس العام الداخلي',mq:'قسم المقتصد'};
@@ -3238,8 +3243,8 @@ function stock(){
 }
 function rqView(){
   const R=db.items.filter(inRq),Y=db.items.filter(exS);
-  return `<div class="card"><h2 class="wa">المتطلبات <span class="mu">${R.length+(db.rqx||[]).length}</span></h2>${R.map(i=>`<div class="row"><b>${esc(i.name)}</b>${(db.rq||[]).includes(i.id)&&!alert1(i)?`<button class="b s" onclick="rqT('${i.id}')">إزالة</button>`:''}</div>`).join('')}${(db.rqx||[]).map((n,k)=>`<div class="row"><b>${esc(n)}</b><button class="b s" onclick="rqDel(${k})">إزالة</button></div>`).join('')}<div class="row"><input id="rqn" placeholder="اسم مادة مطلوبة"><button class="b" onclick="rqAdd()">+ إضافة</button></div>
-  <p><button class="b" onclick="rv.t='rq';rv.v='';go('rep')">تقرير المتطلبات (PDF)</button></p><div class="mu">تدخل المادة هنا تلقائيًا إذا نقصت أو بقي على نفادها أسبوعان أو أقل، وتستطيع إضافة أي مادة يدويًا من الرصيد.</div></div>
+  return `<div class="card"><h2 class="wa">المتطلبات <span class="mu">${R.length+(db.rqx||[]).length}</span></h2>${R.map(i=>`<div class="row"><b>${esc(i.name)}</b><button class="b s" onclick="rqX('${i.id}')">إزالة</button></div>`).join('')}${(db.rqx||[]).map((n,k)=>`<div class="row"><b>${esc(n)}</b><button class="b s" onclick="rqDel(${k})">إزالة</button></div>`).join('')}<div class="row"><input id="rqn" placeholder="اسم مادة مطلوبة"><input id="rqq" placeholder="الكمية (اختياري)" style="max-width:130px"><button class="b" onclick="rqAdd()">+ إضافة</button></div>
+  <p><button class="b" onclick="rv.t='rq';rv.v='';go('rep')">تقرير المتطلبات (PDF)</button></p><div class="mu">تدخل المادة هنا تلقائيًا إذا نقصت أو بقي على نفادها ثلاثة أسابيع أو أقل. تستطيع إزالة أي مادة بزر «إزالة»، وإضافة أي مادة أخرى بالاسم والكمية قبل إرسال التقرير.</div></div>
   <div class="card"><h2 class="ex">تكفي لعام كامل — لا حاجة لإضافتها <span class="mu">${Y.length}</span></h2>${Y.map(i=>`<div class="row"><span>${esc(i.name)}</span><span class="ex">${qty(i)} ${i.u}</span></div>`).join('')||'<div class="mu">لا شيء.</div>'}${Y.length?`<p><button class="b s" onclick="rv.t='ys';rv.v='';go('rep')">تقرير للمسؤول (PDF)</button></p>`:''}</div>`;
 }
 function pick(id){sel=id;render();scrollTo(0,0)}
@@ -3269,7 +3274,7 @@ function rdoc(){
       SC.push({h:'المعلومات',H:['البيان','القيمة'],B:[['الاسم',x.name],['الصفة',x.role],...(isF(x)?[]:[['تاريخ الازدياد',x.dob||'']]),['الهاتف',x.ph||''],['هاتف الطوارئ',x.em||''],['الدوام / الوردية',x.sh||''],['العنوان',x.ad||''],['تاريخ الالتحاق',x.hd||''],['ملاحظات',x.nt||'']]});
       top=topBox((x.pic||(isF(x)?FEMPIC:''))?`<img src="${x.pic||FEMPIC}" style="width:110px;height:140px;object-fit:cover;border:1px solid #888">`:`<div class="mu" style="width:110px;height:140px;border:1px dashed #888;display:flex;align-items:center;justify-content:center">الصورة</div>`,qrSvg([db.inst||'','بطاقة عامل','الاسم: '+x.name,'الصفة: '+x.role,'الهاتف: '+(x.ph||'')].join('\n')))}
     else{const i=db.items.find(x=>x.id===rv.cid)||{id:'',name:'؟',u:'',min:0},d=dl(i);let b=0;
-      SC.push({h:'المعلومات',H:['البيان','القيمة'],B:[['السلعة',i.name],['الوحدة',i.u],['الكمية الحالية',qty(i)+' '+i.u],['حد التنبيه',i.min],['تُخزَّن أكثر من سنة',i.dur?'نعم':'لا'],['الصادر الأسبوعي المقدَّر',wk(i)+' '+i.u],['الصادر الشهري المقدَّر',mo(i)+' '+i.u],['الصادر السنوي المقدَّر',yrE(i)+' '+i.u],['تكفي',d!==null?d+' يوم':'—']]});
+      SC.push({h:'المعلومات',H:['البيان','القيمة'],B:[['السلعة',i.name],['الوحدة',i.u],['الكمية الحالية',qty(i)+' '+i.u],['حد التنبيه',i.min],['تُخزَّن أكثر من سنة',i.dur?'نعم':'لا'],['الصادر الأسبوعي المقدَّر',estOK()?wk(i)+' '+i.u:'يبدأ بعد اكتمال أسبوع'],['الصادر الشهري المقدَّر',estOK()?mo(i)+' '+i.u:'—'],['الصادر السنوي المقدَّر',estOK()?yrE(i)+' '+i.u:'—'],['تكفي',d!==null?d+' يوم':'—']]});
       SC.push({h:'سجل الحركات',e:'لا حركات',H:['التاريخ','وارد ('+i.u+')','صادر ('+i.u+')','المتبقي','المورد / الزبون'],B:db.mv.filter(m=>m.item===i.id).sort((a,b2)=>(a.d||'').localeCompare(b2.d||'')).map(m=>{b+=m.type==='in'?m.q:-m.q;return[m.d||'رصيد أولي',m.type==='in'?rnd(m.q):'',m.type==='out'?rnd(m.q):'',rnd(b),m.type==='in'?(m.n||''):'']})});top=iTop(i)}
   }else if(rv.t==='a1'||rv.t==='a2'){const c=rv.t==='a1'?'مصنف':'غير مصنف';
     SX.forEach(s=>{const L=db.res.filter(r=>sxO(r)===s&&ctO(r)===c),Z=L.filter(r=>st(r.id,v)!=='حاضر');
@@ -3580,7 +3585,7 @@ function nightPDF(who,plain){
 const stockPDF=()=>makePDF('وارد المقتصدية','إلى السيد المدير · '+today(),[{H:['التاريخ','المادة','الكمية'],B:rpPend().map(m=>{const i=db.items.find(a=>a.id===m.item)||{};return[m.d||today(),i.name||'مادة',m.q+' '+(i.u||'')]})}]);
 function repPDF(plain){const D=rdoc();sharePDF(makePDF(D.T[0],(D.T[1]?D.T[1]+' · ':'')+D.v,D.sec,plain))}
 /* المتطلبات المضافة يدويًا */
-function rqAdd(){const v=document.getElementById('rqn').value.trim();if(!v)return;db.rqx=db.rqx||[];if(!db.rqx.includes(v))db.rqx.push(v);save();render()}
+function rqAdd(){const n=document.getElementById('rqn').value.trim(),qq=(document.getElementById('rqq')||{}).value.trim(),v=n&&qq?n+' — '+qq:n;if(!v)return;db.rqx=db.rqx||[];if(!db.rqx.includes(v))db.rqx.push(v);save();render()}
 function rqDel(k){db.rqx.splice(k,1);save();render()}
 </script>
 <script>
