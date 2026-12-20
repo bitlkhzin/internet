@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="القسم الداخلي">
-<title>القسم الداخلي</title>
+<title>القسم الداخلي</title><meta name="claude:search" content="تطبيق لإدارة القسم الداخلي في مدرسة للتعليم العتيق: تسجيل الحضور والغياب، ملفات الطلبة، المخزون والوجبات، التقارير. يشبه برامج إدارة المؤسسات التعليمية والداخليات.">
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -2470,22 +2470,26 @@ const st=(id,d)=>(db.att[d]||{})[id]||'حاضر';
 const here=d=>db.res.filter(r=>!['غائب','مأذون','آخر'].includes(st(r.id,d))).length;
 const absn=id=>Object.values(db.att).filter(a=>a[id]==='غائب').length;
 const qty=i=>db.mv.filter(m=>m.item===i.id).reduce((a,m)=>a+(m.type==='in'?m.q:-m.q),0);
-const mo=i=>db.mv.filter(m=>m.item===i.id&&m.type==='out'&&Date.now()-new Date(m.d).getTime()<=30*864e5).reduce((a,m)=>a+m.q,0);
-const dl=i=>{const o=mo(i)/30;return o>0?Math.floor(qty(i)/o):null};
+const DAYMS=864e5,hist=i=>{const ds=db.mv.filter(m=>m.item===i.id&&m.d).map(m=>new Date(m.d).getTime()).filter(t=>t>0);return ds.length?Math.max(1,Math.ceil((Date.now()-Math.min(...ds))/DAYMS)):0};
+const outIn=(i,n)=>db.mv.filter(m=>m.item===i.id&&m.type==='out'&&m.d&&Date.now()-new Date(m.d).getTime()<=n*DAYMS).reduce((a,m)=>a+m.q,0);
+/* المعدل اليومي: أسبوع واحد في البداية، ثم شهر، ثم متوسط المدة كلها (حتى سنة) كلما تراكمت البيانات */
+const rate=i=>{const H=hist(i);if(!H)return 0;const w=H<30?7:H<90?30:Math.min(H,365);return outIn(i,w)/Math.min(w,H)};
+const r1=x=>Math.round(x*10)/10,wk=i=>r1(rate(i)*7),mo=i=>r1(rate(i)*30),yrE=i=>r1(rate(i)*365);
+const dl=i=>{const r=rate(i);return r>0?Math.floor(qty(i)/r):null};
 const lowS=i=>qty(i)<=i.min&&(i.min>0||db.mv.some(m=>m.item===i.id));
-const nearS=i=>{const d=dl(i);return d!==null&&d<=14};
+const nearS=i=>{const d=dl(i);return d!==null&&d<=21};
 const exS=i=>mo(i)>0&&qty(i)>12*mo(i);
 const inRq=i=>!exS(i)&&(alert1(i)||(db.rq||[]).includes(i.id));
 const rqBtn=i=>exS(i)?'<span class="ex">تكفي سنة · لا إضافة</span>':alert1(i)?'<span class="wa">ضمن المتطلبات</span>':(db.rq||[]).includes(i.id)?`<button class="b s" onclick="rqT('${i.id}')">إزالة من المتطلبات</button>`:`<button class="b s" onclick="rqT('${i.id}')">+ للمتطلبات</button>`;
 function rqT(id){db.rq=db.rq||[];const k=db.rq.indexOf(id);k<0?db.rq.push(id):db.rq.splice(k,1);save();render()}
-const why=i=>exS(i)?'الكمية تكفي لأكثر من سنة':lowS(i)?'ناقص':nearS(i)?'ينفد خلال '+dl(i)+' يوم':'مضاف يدويًا';
+const why=i=>exS(i)?'الكمية تكفي لأكثر من سنة':lowS(i)?'ناقص':nearS(i)?'يكفي نحو '+Math.max(1,Math.ceil(dl(i)/7))+' أسابيع ('+dl(i)+' يوم) — يُطلب':'مضاف يدويًا';
 let sk='all',sec=(()=>{try{return sessionStorage.getItem('bzsec')||''}catch(e){return ''}})(),wc='';
-const SEC={gg:['res','att','rooms','stf','prog','rep'],mq:['stock','prog','rep']},RSEC={gg:['a1','a2','sf','inc','yg','mg'],mq:['out','in','yr','rq','ys','lbl','sq','mg']},SECN={gg:'قسم الحارس العام الداخلي',mq:'قسم المقتصد'};
+const SEC={gg:['res','att','rooms','stf','inw','fac','prog','rep'],mq:['stock','prog','rep']},RSEC={gg:['a1','a2','sf','inc','inw','fac','rpr','tbl','yg','mg'],mq:['out','in','yr','rq','ys','lbl','sq','mg']},SECN={gg:'قسم الحارس العام الداخلي',mq:'قسم المقتصد'};
 function setSec(v){sec=v;if(v==='pub'){tab='home';render();return}try{sessionStorage.setItem('bzsec',v)}catch(e){}rv.t=v==='mq'?'out':'a1';rv.v='';tab='home';render()}
 const chooser=()=>`<div class="land">${LAND}</div><div class="tiles" style="grid-template-columns:1fr"><button class="tile" onclick="setSec('gg')"><span>🛡️</span><b>${SECN.gg}</b><i>الطلبة · الحضور · العاملون · التقارير</i></button><button class="tile" onclick="setSec('mq')"><span>🏛️</span><b>${SECN.mq}</b><i>بيت الخزين · الوجبات · المتطلبات</i></button><button class="tile" onclick="setSec('lb')"><span>📚</span><b>مكتبتي ومذكرتي</b><i>الكتب · المجالات · التعليقات والتحقيقات</i></button><button class="tile" onclick="setSec('pub')"><span>🕌</span><b>الأذان والقرآن</b><i>المواقيت · المصحف · القراء</i></button></div>`;
 const alert1=i=>lowS(i)||nearS(i);
 const TABS=[['home','🏠','الرئيسية'],['res','👨‍🎓','الطلبة'],['att','✅','الحضور'],['stf','🧹','العاملون'],['rep','📄','التقارير']],TABP=[['home','🕌','الأذان'],['mushaf','📖','المصحف'],['qurra','🎧','القراء']],TABM=[['home','🏠','الرئيسية'],['stock','📦','الخزين'],['prog','📋','الوجبات'],['rep','📄','التقارير']];
-const TT={home:'الرئيسية',res:'الطلبة',att:'الحضور والغياب',rooms:'المراقد والموائد',stf:'العاملون وتقارير العمل',stock:'بيت الخزين',rep:'التقارير',prog:'البرامج والوثائق',mushaf:'المصحف الشريف',qurra:'القراء',notes:'المذكرة'};
+const TT={home:'الرئيسية',res:'الطلبة',att:'الحضور والغياب',rooms:'المراقد والموائد',stf:'العاملون وتقارير العمل',stock:'بيت الخزين',rep:'التقارير',prog:'البرامج والوثائق',mushaf:'المصحف الشريف',qurra:'القراء',notes:'المذكرة',inw:'الواردات على المؤسسة',fac:'محتويات المؤسسة والإصلاحات'};
 
 function clock2(){try{const n=new Date(),o=moff(n),dv=-n.getTimezoneOffset()/60,e=document.getElementById('clk2'),L=document.getElementById('lclk'),g=x=>'GMT'+(x>=0?'+':'−')+Math.abs(x),lb=o===0?'غرينيتش GMT':g(o),tt=tf(n),ss=String(mt(n).getUTCSeconds()).padStart(2,'0'),
   w=dv!==o?'<div style="color:#b3261e;font-size:13px;line-height:1.4">⚠ ساعة هاتفك على '+g(dv)+' والساعة القانونية للمغرب '+g(o)+'. صحّح إعدادات الهاتف (التاريخ والوقت ← المنطقة الزمنية تلقائيًا).</div>':'';
@@ -2494,14 +2498,14 @@ function clock2(){try{const n=new Date(),o=moff(n),dv=-n.getTimezoneOffset()/60,
 function clock(){clock2();try{const n=new Date();$('#clk').textContent=new Intl.DateTimeFormat('ar-MA-u-ca-islamic-civil-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:TZ}).format(hj(n))+' هـ · '+dfmt({day:'numeric',month:'long',year:'numeric'}).format(mt(n))+' م'}catch(e){$('#clk').textContent=new Date().toLocaleString('ar',{dateStyle:'full'})}}
 setInterval(clock,1000);clock();
 function go(t){ARV='';tab=t;render()}
-function render(){$('#gsb').style.display=sec==='pub'||sec==='lb'?'none':'';$('#lg').src=LOGO;$('#lg2').src=LOGO;$('#lland').innerHTML=LAND;$('#lpt').innerHTML=frontCard();$('#li').textContent=db.inst||'';$('#lt').textContent=localStorage.getItem('bzcode')?'أدخل الرمز السري':'أول استعمال: أنشئ رمزك السري (4 أرقام فأكثر)';try{if(sessionStorage.getItem('bzok'))$('#lock').style.display='none'}catch(e){}$('#ih').textContent=db.inst||'';$('#nav').innerHTML=(!sec?TABS.slice(0,1):sec==='pub'?TABP:sec==='lb'?TABL:sec==='mq'?TABM:TABS).map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');$('#main').innerHTML=`<div class="pt np">${tab==='home'?'':'<button class="b s" onclick="go(\'home\')">→ الرئيسية</button> '}${TT[tab]}</div>`+({home,res,att,rooms,stf,stock,rep,prog,mushaf,qurra,notes})[tab]()}
+function render(){$('#gsb').style.display=sec==='pub'||sec==='lb'?'none':'';$('#lg').src=LOGO;$('#lg2').src=LOGO;$('#lland').innerHTML=LAND;$('#lpt').innerHTML=frontCard();$('#li').textContent=db.inst||'';$('#lt').textContent=localStorage.getItem('bzcode')?'أدخل الرمز السري':'أول استعمال: أنشئ رمزك السري (4 أرقام فأكثر)';try{if(sessionStorage.getItem('bzok'))$('#lock').style.display='none'}catch(e){}$('#ih').textContent=db.inst||'';$('#nav').innerHTML=(!sec?TABS.slice(0,1):sec==='pub'?TABP:sec==='lb'?TABL:sec==='mq'?TABM:TABS).map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');$('#main').innerHTML=`<div class="pt np">${tab==='home'?'':'<button class="b s" onclick="go(\'home\')">→ الرئيسية</button> '}${TT[tab]}</div>`+({home,res,att,rooms,stf,stock,rep,prog,mushaf,qurra,notes,inw,fac})[tab]()}
 
 function home(){
   if(!sec)return chooser();
   if(sec==='pub')return pt();
   if(sec==='lb')return `<p><button class="b s" onclick="setSec('')">⇄ تغيير القسم</button></p>`+lib();
   const t=today(),n=db.res.length,h=here(t),ab=db.res.filter(r=>st(r.id,t)!=='حاضر'),L=db.items.filter(alert1),X=db.items.filter(exS),c=cnt;
-  const tl=[['res','👨‍🎓','الطلبة',n+' طالبًا'],['att','✅','الحضور والغياب',ab.length?ab.length+' غير حاضر اليوم':'لا غياب اليوم'],['rooms','🛏️','الغرف والموائد','المسؤولون · الأسرّة · الطاولات'],['stf','🧹','العاملون','تقارير العمل الناقص'],['stock','📦','بيت الخزين',db.items.length+' مادة'+(L.length?' · '+L.length+' ناقصة':'')],['prog','📋','البرامج والوثائق','الوجبات · ملفات PDF'],['rep','📄','التقارير','غياب · خزين · عاملون']];
+  const tl=[['res','👨‍🎓','الطلبة',n+' طالبًا'],['att','✅','الحضور والغياب',ab.length?ab.length+' غير حاضر اليوم':'لا غياب اليوم'],['rooms','🛏️','الغرف والموائد','المسؤولون · الأسرّة · الطاولات'],['stf','🧹','العاملون','تقارير العمل الناقص'],['stock','📦','بيت الخزين',db.items.length+' مادة'+(L.length?' · '+L.length+' ناقصة':'')],['inw','📥','الواردات على المؤسسة',(db.inw||[]).length+' وارد'],['fac','🏫','المحتويات والإصلاحات',(db.rpr||[]).filter(x=>x.st!=='تم').length+' إصلاح مطلوب'],['prog','📋','البرامج والوثائق','الجداول · استعمالات الزمن · PDF'],['rep','📄','التقارير','غياب · خزين · عاملون']];
   return `<p><button class="b s" onclick="setSec('')">⇄ تغيير القسم</button> <b>${SECN[sec]}</b></p>${bkCard()}${stgCard()}${abCard()}${smHomeCard()}${timesCard()}<div class="tiles">${tl.filter(x=>SEC[sec].includes(x[0])).map(([k,e,a,b])=>`<button class="tile" onclick="go('${k}')"><span>${e}</span><b>${a}</b><i>${b}</i></button>`).join('')}</div>
   ${sec==='mq'?`<p><button class="b s" onclick="rv.t='sq';rv.v='';go('rep')">📲 باركود ما بقي في الخزين</button> <button class="b s" onclick="rv.t='yr';rv.v='';go('rep')">📊 حصيلة السنة</button></p>`:''}
   ${sec==='gg'?`<div class="card"><h2>اليوم</h2><div class="grid"><div class="st"><b>${n}</b>الطلبة</div><div class="st"><b>${h}</b>مبيت اليوم</div><div class="st"><b>${h*3}</b>وجبات اليوم</div><div class="st"><b class="er">${db.res.filter(r=>st(r.id,t)==='غائب').length}</b>غائبون</div></div>
@@ -2903,7 +2907,7 @@ const sxO=r=>r.sx||'ذكر',ctO=r=>r.cat||'مصنف',cnt=(s,c)=>db.res.filter(r=
 function res(){
   return `<div class="card"><h2>إضافة طلبة</h2><div class="f"><select id="sx">${SX.map(x=>`<option>${x}</option>`).join('')}</select><select id="ct">${CT.map(x=>`<option>${x}</option>`).join('')}</select><select id="lv"><option value="">المستوى (للمصنفين)</option>${LV.map(x=>`<option>${x}</option>`).join('')}</select><label class="mu">تاريخ التسجيل<input id="rd" type="date"></label></div>
   <textarea id="nl" rows="4" placeholder="اكتب اسم كل طالب في سطر مستقل، ويمكن إضافة عدد منهم دفعة واحدة"></textarea>
-  <p><button class="b" onclick="addRes()">إضافة</button> <button class="b s" onclick="autoT()">توزيع الموائد تلقائيًا</button> <button class="b s" onclick="stuImp()">📥 استيراد معلومات الطلبة من ملف التسجيل</button></p>
+  <p><button class="b" onclick="addRes()">إضافة</button> <button class="b s" onclick="autoT()">توزيع الموائد تلقائيًا</button> <button class="b s" onclick="stuImp()">📥 استيراد معلومات الطلبة من ملف التسجيل</button> <button class="b s" onclick="autoAssign()">⚙️ توزيع تلقائي: غرفة + سرير + طاولة + كرسي</button> <label class="b s" style="display:inline-block">🖼️ رفع صور الطلبة دفعة واحدة<input type="file" accept="image/*" multiple hidden onchange="photosBulk(this)"></label></p><p class="mu">لربط الصور تلقائيًا سمِّ كل صورة باسم الطالب (مثل: نبيل الغريب.jpg).</p>
   <div class="mu">اضغط اسم الطالب لتعديل معلوماته: رقم المرقد (السرير)، الطاولة، الكرسي، الولي، الصورة...</div></div>
   ${mgCard('s')}
   <div class="card"><div class="f"><input placeholder="بحث..." value="${esc(q)}" oninput="q=this.value;$('#rows').innerHTML=rows()"><select onchange="fc=this.value;$('#rows').innerHTML=rows()"><option value="">الكل</option><option${fc==='مصنف'?' selected':''}>مصنف</option><option${fc==='غير مصنف'?' selected':''}>غير مصنف</option></select></div><div id="rows">${rows()}</div></div>`;
@@ -2964,6 +2968,48 @@ function setH(k,role,v){db.tbh[k]=db.tbh[k]||{};db.tbh[k][role]=v;save();render(
 const hsel=(k,role,pool)=>`<select onchange="setH('${k}','${role}',this.value)"><option value="">—</option>${pool.map(r=>`<option value="${r.id}"${(db.tbh[k]||{})[role]===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
 const hbox=(k,pool)=>`<div class="f"><label class="mu">المسؤول ${hsel(k,'h',pool)}</label><label class="mu">النائب ${hsel(k,'d',pool)}</label></div>`;
 const det=(k,sum,body)=>`<details class="card" ${OP[k]?'open':''} ontoggle="OP['${k}']=this.open"><summary>${sum}</summary>${body}</details>`;
+
+const delX=(k,id,b)=>{if(twoStep(b))return;db[k]=(db[k]||[]).filter(x=>x.id!==id);save();render()};
+const fld=(id,ph,t)=>`<input id="${id}" placeholder="${ph}"${t?` type="${t}"`:''}>`;
+const val=id=>(document.getElementById(id)||{}).value||'';
+/* الواردات على المؤسسة */
+function inw(){const L=(db.inw||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));
+ return `<div class="card"><h2>تسجيل وارد جديد (أثاث وغيره)</h2><div class="f"><input id="iwd" type="date" value="${today()}">${fld('iwn','المادة (مثال: أسرّة، خزائن)')}${fld('iwq','الكمية','number')}<select id="iws"><option>شراء</option><option>تبرع</option><option>تحويل من جهة</option><option>أخرى</option></select>${fld('iwx','ملاحظة (اسم المتبرع أو الجهة...)')}<button class="b" onclick="inwAdd()">+ تسجيل</button></div></div>
+ <div class="card"><h2>الواردات <span class="mu">${L.length}</span></h2>${L.map(x=>`<div class="row"><span><b>${esc(x.n)}</b> × ${esc(x.q||'')} <span class="mu">· ${esc(x.s||'')} · ${x.d}${x.x?' · '+esc(x.x):''}</span></span><button class="b d" onclick="delX('inw','${x.id}',this)">حذف</button></div>`).join('')||'<div class="mu">لا واردات بعد.</div>'}<p><button class="b s" onclick="rv.t='inw';rv.v='';go('rep')">📄 تقرير الواردات</button></p></div>`}
+function inwAdd(){const n=val('iwn').trim();if(!n)return;db.inw=db.inw||[];db.inw.push({id:uid(),d:val('iwd')||today(),n,q:val('iwq'),s:val('iws'),x:val('iwx').trim()});save();render()}
+/* محتويات المؤسسة والإصلاحات */
+function fac(){const F=db.fac||[],P=db.rpr||[],op=P.filter(x=>x.st!=='تم'),dn=P.filter(x=>x.st==='تم');
+ return `<div class="card"><h2>محتويات المؤسسة</h2><div class="f">${fld('fcn','المحتوى (سرير، مروحة، سبورة...)')}${fld('fcl','المكان (الغرفة، القاعة...)')}${fld('fcq','العدد','number')}<select id="fcs"><option>جيد</option><option>متوسط</option><option>معطّل</option></select><button class="b" onclick="facAdd()">+ إضافة</button></div>
+ ${F.map(x=>`<div class="row"><span><b>${esc(x.n)}</b> × ${esc(x.q||'')} <span class="mu">· ${esc(x.l||'—')}</span> <span class="${x.st==='معطّل'?'er':x.st==='متوسط'?'wa':'mu'}">${esc(x.st||'')}</span></span><button class="b d" onclick="delX('fac','${x.id}',this)">حذف</button></div>`).join('')||'<div class="mu">لا محتويات مسجلة.</div>'}</div>
+ <div class="card"><h2>الإصلاحات</h2><div class="f">${fld('rpt','ما يُراد إصلاحه (وصف العطب)')}<select id="rpa"><option value="">— المحتوى المعني —</option>${F.map(x=>`<option>${esc(x.n)}${x.l?' – '+esc(x.l):''}</option>`).join('')}</select><button class="b" onclick="rprAdd()">+ طلب إصلاح</button></div>
+ <h3 class="wa">مطلوبة (${op.length})</h3>${op.map(x=>`<div class="row"><span>${esc(x.t)} <span class="mu">${esc(x.a||'')} · ${x.d}</span></span><span><button class="b s" onclick="rprDone('${x.id}')">✔ تم الإصلاح</button> <button class="b d" onclick="delX('rpr','${x.id}',this)">حذف</button></span></div>`).join('')||'<div class="mu">لا شيء.</div>'}
+ <h3 class="ex">تمّت (${dn.length})</h3>${dn.map(x=>`<div class="row"><span>${esc(x.t)} <span class="mu">${esc(x.a||'')} · أُصلح ${x.dd||''}</span></span><button class="b d" onclick="delX('rpr','${x.id}',this)">حذف</button></div>`).join('')||'<div class="mu">لا شيء.</div>'}
+ <p><button class="b s" onclick="rv.t='fac';rv.v='';go('rep')">📄 تقرير المحتويات</button> <button class="b s" onclick="rv.t='rpr';rv.v='';go('rep')">📄 تقرير الإصلاحات</button></p></div>`}
+function facAdd(){const n=val('fcn').trim();if(!n)return;db.fac=db.fac||[];db.fac.push({id:uid(),n,l:val('fcl').trim(),q:val('fcq'),st:val('fcs')});save();render()}
+function rprAdd(){const t=val('rpt').trim();if(!t)return;db.rpr=db.rpr||[];db.rpr.push({id:uid(),t,a:val('rpa'),d:today(),st:'مطلوب'});save();render()}
+function rprDone(id){const x=(db.rpr||[]).find(a=>a.id===id);if(x){x.st='تم';x.dd=today();save();render()}}
+/* التوزيع التلقائي: غرفة + سرير + طاولة + كرسي */
+function autoAssign(q){let placed=0,full=0;
+ SX.forEach(sx=>{const R=db.rooms.filter(x=>x.sx===sx),ok=r=>r.room&&r.bd&&R.some(x=>x.id===r.room),L=db.res.filter(r=>sxO(r)===sx),used=new Set(L.filter(ok).map(r=>r.room+'#'+r.bd));
+  L.filter(r=>!ok(r)).forEach(r=>{let d=0;for(const rm of R){for(let b=1;b<=(+rm.cap||0);b++)if(!used.has(rm.id+'#'+b)){r.room=rm.id;r.bd=b;used.add(rm.id+'#'+b);d=1;placed++;break}if(d)break}if(!d)full++})});
+ autoT();if(!q)alert('وُزّع '+placed+' طالبًا على الأسرّة والموائد والكراسي.'+(full?'\nتنبيه: '+full+' طالبًا بلا سرير لأن الأسرّة لا تكفي (زد غرفة أو سعة).':''))}
+{const _a=addRes;addRes=function(){_a();autoAssign(1)}}
+{const _r=rooms;rooms=function(){return `<p><button class="b" onclick="autoAssign()">⚙️ توزيع تلقائي: غرفة + سرير + طاولة + كرسي</button></p>`+_r()}}
+/* صور الطلبة دفعة واحدة */
+function photosBulk(inp){const fs=[...inp.files];let ok=0;const no=[];
+ const next=i=>{if(i>=fs.length){save();render();alert('رُبطت '+ok+' صورة'+(no.length?'.\nلم تُطابَق: '+no.join('، '):''));return}
+  const f=fs[i],A=nrm(f.name.replace(/\.[^.]+$/,'').replace(/[_\-.\d()]+/g,' ')),C=db.res.filter(r=>{const B=nrm(r.name);return A.length&&(sub(A,B)||(sub(B,A)&&B.length>=2))}),E=C.filter(r=>{const B=nrm(r.name);return sub(A,B)&&sub(B,A)}),t=C.length===1?C[0]:E.length===1?E[0]:null;
+  if(!t){no.push(f.name);next(i+1);return}fitPhoto(f,d=>{t.pic=d;ok++;next(i+1)})};next(0)}
+/* البرامج واستعمالات الزمن والمسؤولون: نص أو صورة تتحول إلى جدول */
+const parseT=x=>String(x||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>(/\t/.test(l)?l.split('\t'):l.includes('|')?l.split('|'):/[;؛]/.test(l)?l.split(/[;؛]/):l.split(/\s{2,}/)).map(c=>c.trim()));
+function tblImg(f,cb){const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',.7))};im.src=u}
+function tblAdd(){const t=val('tbt').trim(),x=val('tbx').trim(),f=(document.getElementById('tbf')||{}).files&&document.getElementById('tbf').files[0];if(!t||(!x&&!f))return;
+ const go1=img=>{db.tbl=db.tbl||[];db.tbl.push({id:uid(),t,x,img:img||''});save();render()};f?tblImg(f,go1):go1('')}
+function tblSet(id,v){const t=(db.tbl||[]).find(a=>a.id===id);if(t){t.x=v;save();render()}}
+function tblCard(){const T=db.tbl||[];
+ return `<div class="card"><h2>الجداول والبرامج</h2><p class="mu">اكتب أو الصق النص وستظهر جدولًا (السطر الأول عناوين الأعمدة؛ افصل الخانات بـ | أو Tab). يمكنك أيضًا إرفاق صورة الورقة المعلقة لتبقى محفوظة بجانب الجدول.</p><div class="f">${fld('tbt','عنوان الجدول (استعمال الزمن، المسؤولون...)')}<textarea id="tbx" rows="5" placeholder="الاسم | المهمة | الوقت"></textarea><label class="mu">صورة الورقة: <input id="tbf" type="file" accept="image/*"></label><button class="b" onclick="tblAdd()">+ إضافة</button></div></div>`+T.map(t=>{const R=parseT(t.x),n=Math.max(0,...R.map(r=>r.length));return `<div class="card"><h2>${esc(t.t)}</h2>${R.length?`<div style="overflow-x:auto"><table class="tb"><tr>${Array.from({length:n},(_,i)=>`<th>${esc(R[0][i]||'')}</th>`).join('')}</tr>${R.slice(1).map(r=>`<tr>${Array.from({length:n},(_,i)=>`<td>${esc(r[i]||'')}</td>`).join('')}</tr>`).join('')}</table></div>`:'<div class="mu">لا نص بعد: انسخ محتوى الصورة في خانة التعديل ليتحول جدولًا.</div>'}${t.img?`<details><summary class="mu">الصورة الأصلية</summary><img src="${t.img}" style="max-width:100%"></details>`:''}<details><summary class="mu">تعديل النص</summary><textarea rows="6" style="width:100%" onchange="tblSet('${t.id}',this.value)">${esc(t.x)}</textarea></details><p><button class="b s" onclick="rv.t='tbl';rv.v='';go('rep')">📄 تقرير الجداول</button> <button class="b d" onclick="delX('tbl','${t.id}',this)">حذف</button></p></div>`}).join('')}
+{const _p=prog;prog=function(){return _p()+(sec==='gg'?tblCard():'')}}
+
 function rooms(){
   const R=db.rooms.map(rm=>{const L=db.res.filter(r=>r.room===rm.id).sort((a,b)=>(a.bd||9999)-(b.bd||9999)),dup=L.filter(r=>r.bd&&L.some(x=>x!==r&&x.bd===r.bd));
     return det('r'+rm.id,`<b>${esc(rm.name)} · ${rm.sx==='ذكر'?'الذكور':'الإناث'}</b> <span class="mu">${L.length}/${rm.cap} سريرًا</span>${dup.length?` <span class="er">${dup.length} رقم مكرر</span>`:''}`,hbox('r:'+rm.id,L)+(L.map(r=>`<div class="row"><span>${esc(rm.name)} – سرير ${r.bd||'—'} · ${esc(r.name)}</span>${dup.includes(r)?'<span class="er">رقم مكرر</span>':''}</div>`).join('')||'<div class="mu">لا أحد.</div>'))}).join('');
@@ -3204,7 +3250,7 @@ function addM(){const q=parseFloat($('#mq').value);if(!(q>0))return;const t=$('#
 function msf(v){const f=nz(v),I=db.items,L=f?I.filter(i=>nz(i.name).startsWith(f)).concat(I.filter(i=>!nz(i.name).startsWith(f)&&nz(i.name).includes(f))):I,e=$('#mi');e.innerHTML=L.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')||'<option value="">لا نتيجة</option>'}
 function unitEd(id){const i=db.items.find(x=>x.id===id);if(!i)return;const u=prompt('الوحدة (كلغ / لتر / وحدة / كيس / حبة)',i.u);if(!u)return;i.u=u.trim();const w=prompt('كم في الوحدة الواحدة من الكلغ أو اللتر؟ (اتركه فارغًا إن لم يلزم)',i.uw||'');i.uw=parseFloat(w)||0;save();render()}
 
-const RT=[['a1','غياب المصنفين'],['a2','غياب غير المصنفين'],['sf','ملاحظات العاملين'],['inc','الحوادث'],['out','الصادر'],['in','الوارد'],['yr','حصيلة السنة'],['yg','حصيلة السنة'],['rq','المتطلبات'],['ys','تكفي لعام'],['lbl','ملصقات QR للمواد'],['sq','باركود الخزين'],['mg','التقرير الشهري']];
+const RT=[['a1','غياب المصنفين'],['a2','غياب غير المصنفين'],['sf','ملاحظات العاملين'],['inc','الحوادث'],['inw','الواردات على المؤسسة'],['fac','محتويات المؤسسة'],['rpr','الإصلاحات'],['tbl','البرامج والجداول'],['out','الصادر'],['in','الوارد'],['yr','حصيلة السنة'],['yg','حصيلة السنة'],['rq','المتطلبات'],['ys','تكفي لعام'],['lbl','ملصقات QR للمواد'],['sq','باركود الخزين'],['mg','التقرير الشهري']];
 const cs=(L,v)=>ST.map(x=>x+' '+L.filter(r=>st(r.id,v)===x).length).join(' · ');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const streak=(id,v)=>{let n=0,d=new Date(v+'T12:00:00');for(;;){const x=(db.att[iso(d)]||{})[id];if(x&&x!=='حاضر'){n++;d.setDate(d.getDate()-1)}else break}return n};
@@ -3214,7 +3260,7 @@ const topBox=(l,q)=>`<div style="display:flex;justify-content:space-between;alig
 const sTop=r=>topBox(r.pic?`<img src="${r.pic}" style="width:110px;height:140px;object-fit:cover;border:1px solid #888">`:`<div class="mu" style="width:110px;height:140px;border:1px dashed #888;display:flex;align-items:center;justify-content:center">الصورة</div>`,qrSvg([db.inst||'','بطاقة طالب','الاسم: '+r.name,'الفئة: '+sxO(r)+' · '+ctO(r)+(r.lv?' · '+r.lv:''),'المرقد: '+bedL(r),'الطاولة: '+(r.tb||'—')+' · الكرسي: '+(r.ch||'—'),'الولي: '+((r.gn||'')+' '+(r.ph||'')).trim(),lnk('s='+r.id)].join('\n')));
 const iTop=i=>topBox('<div></div>',qrSvg([db.inst||'','بطاقة مادة','المادة: '+i.name,'الكمية يوم '+today()+': '+qty(i)+' '+i.u,'حد التنبيه: '+i.min,lnk('i='+i.id)].join('\n')));
 function rdoc(){
-  repNorm();const v=rvv(),T={a1:['تقرير الغياب (المصنفون)','إلى السيد الحارس العام الخارجي'],a2:['تقرير الغياب (غير المصنفين)','إلى السيد المدير'],sf:[rv.one?'ملاحظات':'ملاحظات العاملين'+(rv.role?' · '+rv.role:''),'إلى السيد المدير'],inc:['تقرير الحوادث','إلى السيد المدير'],out:['تقرير الصادر '+(rv.p==='d'?'اليومي':'الشهري'),''],in:['تقرير الوارد '+(rv.p==='d'?'اليومي':'الشهري'),''],card:[rv.ck==='s'?'بطاقة الطالب':rv.ck==='w'?'بطاقة العامل':'بطاقة المخزون',''],rq:['قائمة المتطلبات (النواقص)','إلى السيد المسؤول عن الاستيراد'],ys:['مواد تكفي لعام كامل — يُوقف توريدها','إلى السيد المسؤول'],yr:['حصيلة السنة (الوارد · الصادر · المستهلك)',''],yg:['حصيلة السنة — الحراسة العامة','إلى السيد المدير'],lbl:['ملصقات QR للمواد',''],sq:['باركود ما بقي في بيت الخزين',''],mg:[sec==='mq'?'التقرير الشهري للمقتصد':'التقرير الشهري الموحد للمدير','إلى السيد المدير']}[rv.t],SC=[],PT=['a1','a2','sf','inc'].includes(rv.t)?(rv.p==='y'?' (سنوي)':rv.p==='m'?' (شهري)':rv.t==='sf'?'':' (يومي)'):'';
+  repNorm();const v=rvv(),T={a1:['تقرير الغياب (المصنفون)','إلى السيد الحارس العام الخارجي'],a2:['تقرير الغياب (غير المصنفين)','إلى السيد المدير'],sf:[rv.one?'ملاحظات':'ملاحظات العاملين'+(rv.role?' · '+rv.role:''),'إلى السيد المدير'],inc:['تقرير الحوادث','إلى السيد المدير'],inw:['الواردات على المؤسسة','إلى السيد المدير'],fac:['محتويات المؤسسة','إلى السيد المدير'],rpr:['الإصلاحات المطلوبة والمنجزة','إلى السيد المدير'],tbl:['البرامج والجداول',''],out:['تقرير الصادر '+(rv.p==='d'?'اليومي':'الشهري'),''],in:['تقرير الوارد '+(rv.p==='d'?'اليومي':'الشهري'),''],card:[rv.ck==='s'?'بطاقة الطالب':rv.ck==='w'?'بطاقة العامل':'بطاقة المخزون',''],rq:['قائمة المتطلبات (النواقص)','إلى السيد المسؤول عن الاستيراد'],ys:['مواد تكفي لعام كامل — يُوقف توريدها','إلى السيد المسؤول'],yr:['حصيلة السنة (الوارد · الصادر · المستهلك)',''],yg:['حصيلة السنة — الحراسة العامة','إلى السيد المدير'],lbl:['ملصقات QR للمواد',''],sq:['باركود ما بقي في بيت الخزين',''],mg:[sec==='mq'?'التقرير الشهري للمقتصد':'التقرير الشهري الموحد للمدير','إلى السيد المدير']}[rv.t],SC=[],PT=['a1','a2','sf','inc'].includes(rv.t)?(rv.p==='y'?' (سنوي)':rv.p==='m'?' (شهري)':rv.t==='sf'?'':' (يومي)'):'';
   let top='';if(rv.t==='card'){
     if(rv.ck==='s'){const r=db.res.find(x=>x.id===rv.cid)||{},rm=db.rooms.find(x=>x.id===r.room),A=Object.keys(db.att).sort().filter(d=>db.att[d][r.id]&&db.att[d][r.id]!=='حاضر');
       SC.push({h:'المعلومات',H:['البيان','القيمة'],B:[['الاسم',r.name],['الجنس',sxO(r)],['الفئة (المستوى)',ctO(r)+(r.lv?' ('+r.lv+')':'')],['الغرفة / السرير',(rm?rm.name:'—')+' / '+(r.bd||'—')],['المائدة / الكرسي',(r.tb||'—')+' / '+(r.ch||'—')],['اسم الولي',r.gn||''],['هاتف الولي',r.ph||''],['الأصل',r.og||''],['تاريخ التسجيل',r.rd||'']]});
@@ -3223,7 +3269,7 @@ function rdoc(){
       SC.push({h:'المعلومات',H:['البيان','القيمة'],B:[['الاسم',x.name],['الصفة',x.role],...(isF(x)?[]:[['تاريخ الازدياد',x.dob||'']]),['الهاتف',x.ph||''],['هاتف الطوارئ',x.em||''],['الدوام / الوردية',x.sh||''],['العنوان',x.ad||''],['تاريخ الالتحاق',x.hd||''],['ملاحظات',x.nt||'']]});
       top=topBox((x.pic||(isF(x)?FEMPIC:''))?`<img src="${x.pic||FEMPIC}" style="width:110px;height:140px;object-fit:cover;border:1px solid #888">`:`<div class="mu" style="width:110px;height:140px;border:1px dashed #888;display:flex;align-items:center;justify-content:center">الصورة</div>`,qrSvg([db.inst||'','بطاقة عامل','الاسم: '+x.name,'الصفة: '+x.role,'الهاتف: '+(x.ph||'')].join('\n')))}
     else{const i=db.items.find(x=>x.id===rv.cid)||{id:'',name:'؟',u:'',min:0},d=dl(i);let b=0;
-      SC.push({h:'المعلومات',H:['البيان','القيمة'],B:[['السلعة',i.name],['الوحدة',i.u],['الكمية الحالية',qty(i)+' '+i.u],['حد التنبيه',i.min],['تُخزَّن أكثر من سنة',i.dur?'نعم':'لا'],['متوسط الصادر الشهري',mo(i)+' '+i.u],['تكفي',d!==null?d+' يوم':'—']]});
+      SC.push({h:'المعلومات',H:['البيان','القيمة'],B:[['السلعة',i.name],['الوحدة',i.u],['الكمية الحالية',qty(i)+' '+i.u],['حد التنبيه',i.min],['تُخزَّن أكثر من سنة',i.dur?'نعم':'لا'],['الصادر الأسبوعي المقدَّر',wk(i)+' '+i.u],['الصادر الشهري المقدَّر',mo(i)+' '+i.u],['الصادر السنوي المقدَّر',yrE(i)+' '+i.u],['تكفي',d!==null?d+' يوم':'—']]});
       SC.push({h:'سجل الحركات',e:'لا حركات',H:['التاريخ','وارد ('+i.u+')','صادر ('+i.u+')','المتبقي','المورد / الزبون'],B:db.mv.filter(m=>m.item===i.id).sort((a,b2)=>(a.d||'').localeCompare(b2.d||'')).map(m=>{b+=m.type==='in'?m.q:-m.q;return[m.d||'رصيد أولي',m.type==='in'?rnd(m.q):'',m.type==='out'?rnd(m.q):'',rnd(b),m.type==='in'?(m.n||''):'']})});top=iTop(i)}
   }else if(rv.t==='a1'||rv.t==='a2'){const c=rv.t==='a1'?'مصنف':'غير مصنف';
     SX.forEach(s=>{const L=db.res.filter(r=>sxO(r)===s&&ctO(r)===c),Z=L.filter(r=>st(r.id,v)!=='حاضر');
@@ -3264,6 +3310,10 @@ function rdoc(){
     if(sec!=='mq')SC.push({h:'غياب غير المصنفين خلال الشهر',e:'لا غياب مسجل',n:'',H:['الطالب','غائب','مأذون','مريض'],B:Object.entries(Ab).filter(([id])=>{const r=db.res.find(x=>x.id===id);return r&&ctO(r)==='غير مصنف'}).map(([id,o])=>[nm(id),o['غائب']||0,o['مأذون']||0,o['مريض']||0])});
     if(sec!=='mq')SC.push({h:'العاملون',e:'',n:'عدد الملاحظات هذا الشهر: '+WR.length,H:['الصفة','العدد','تقارير الشهر'],B:ROLES.map(r=>[r,db.stf.filter(x=>x.role===r).length,WR.filter(w=>w.role===r).length])});
     if(sec!=='mq'){const IN=(db.inc||[]).filter(x=>x.d.startsWith(m)).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));SC.push({h:'الحوادث',e:'لا حوادث مسجلة',n:'عدد الحوادث: '+IN.length,H:['التاريخ','الساعة','الوصف','المعنيون'],B:IN.map(x=>[x.d,x.t,x.w,x.p||''])});SC.push({h:'ملاحظات العاملين',e:'لا ملاحظات',n:'',H:['التاريخ','الاسم','الفئة','النوع','الملاحظة'],B:WR.slice().sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t)).map(w=>[w.d,w.nm,w.role,w.k||'',w.w])})}else{const IT=db.items.map(i=>({i,a:sm(i,'in'),b:sm(i,'out'),s:exS(i)?'تكفي سنة':lowS(i)?'ناقص':nearS(i)?'ينفد قريبًا':''})),sh=IT.filter(x=>x.a||x.b||x.s).sort((a,b)=>a.i.name.localeCompare(b.i.name,'ar'));SC.push({h:'بيت الخزين',e:'لا حركة في هذا الشهر',n:'المتطلبات الحالية: '+db.items.filter(inRq).length+' · تكفي سنة: '+db.items.filter(exS).length+(IT.length>sh.length?' · مواد بلا حركة ولا تنبيه: '+(IT.length-sh.length):''),H:['المادة','وارد الشهر','صادر الشهر','الرصيد','الحالة'],B:sh.map(x=>[x.i.name,rnd(x.a)||'',rnd(x.b)||'',rnd(qty(x.i))+' '+x.i.u,x.s])});}}
+  else if(rv.t==='inw'){SC.push({raw:1,h:'',e:'لا واردات مسجلة',H:['التاريخ','المادة','الكمية','المصدر','ملاحظة'],B:(db.inw||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)).map(x=>[x.d,x.n,x.q,x.s||'',x.x||''])})}
+  else if(rv.t==='fac'){SC.push({raw:1,h:'',e:'لا محتويات مسجلة',H:['المكان','المحتوى','العدد','الحالة'],B:(db.fac||[]).slice().sort((a,b)=>(a.l||'').localeCompare(b.l||'','ar')).map(x=>[x.l||'—',x.n,x.q||'',x.st||''])})}
+  else if(rv.t==='rpr'){const P=db.rpr||[],ro=x=>[x.d,x.t,x.a||'',x.st==='تم'?(x.dd||''):''];SC.push({raw:1,h:'إصلاحات مطلوبة',e:'لا إصلاحات مطلوبة',H:['التاريخ','الوصف','المحتوى'],B:P.filter(x=>x.st!=='تم').map(x=>[x.d,x.t,x.a||''])},{raw:1,h:'إصلاحات تمّت',e:'لا إصلاحات منجزة',H:['التاريخ','الوصف','المحتوى','تاريخ الإصلاح'],B:P.filter(x=>x.st==='تم').map(ro)})}
+  else if(rv.t==='tbl'){(db.tbl||[]).forEach(t=>{const R=parseT(t.x);if(R.length)SC.push({raw:1,h:t.t,H:R[0],B:R.slice(1).map(r=>R[0].map((_,i)=>r[i]||''))})});if(!SC.length)SC.push({raw:1,h:'',e:'لا جداول',H:[],B:[]})}
   else if(rv.t==='inc'){const IN=(db.inc||[]).filter(x=>x.d.startsWith(v)).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t)),dy=v.length===10;
     SC.push({h:'',e:'لا حوادث في هذه الفترة',n:'عدد الحوادث: '+IN.length,H:['#',...(dy?[]:['التاريخ']),'الساعة','الوصف','المعنيون'],B:IN.map((x,k)=>[k+1,...(dy?[]:[x.d]),x.t,x.w,x.p||''])})}
   else if(rv.t==='sf'){const dy=v.length===10&&!rv.one,W=db.wr.filter(w=>rv.one?w.id===rv.one:(w.d.startsWith(v)&&(!rv.role||w.role===rv.role))).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
@@ -3481,7 +3531,7 @@ function rpUI(){
 </script>
 <script>
 /* ===== إرسال التقارير ملف PDF ===== */
-const MERGE_H=['الوجبة','اسم الزبون','التاريخ','الفئة'];
+const MERGE_H=['الوجبة','اسم الزبون','التاريخ','الفئة','المكان'];
 function spans(H,B){const c=H.findIndex(h=>MERGE_H.includes(h)),S=B.map(()=>1);if(c<0)return{c,S};let k=-1;B.forEach((r,i)=>{if(r.g){k=-1;return}if(k>=0&&(r[c]===''||r[c]===B[k][c])){S[k]++;S[i]=0}else k=i});return{c,S}}
 function makePDF(title,info,secs,plain){
  const W=1240,Ht=1754,M=80,pages=[],font=getComputedStyle(document.body).fontFamily,gold=plain?'#000':'#9a7420',green=plain?'#000':'#1f5c4a';let cv,x,y;
