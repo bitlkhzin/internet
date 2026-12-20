@@ -2477,11 +2477,11 @@ const estOK=()=>hist()>=7;
 const outIn=(i,n)=>db.mv.filter(m=>m.item===i.id&&m.type==='out'&&m.d&&Date.now()-new Date(m.d).getTime()<=n*DAYMS).reduce((a,m)=>a+m.q,0);
 /* أسبوع كامل في البداية، ثم شهر كامل، ثم متوسط المدة كلها (حتى سنة) فيتبع ارتفاع المخارج ونزولها */
 const rate=i=>{const H=hist();if(H<7)return 0;const w=H<30?7:H<90?30:Math.min(H,365);return outIn(i,w)/w};
-const r1=x=>Math.round(x*10)/10,wk=i=>r1(rate(i)*7),mo=i=>r1(rate(i)*30),yrE=i=>r1(rate(i)*365);
+const r1=x=>Math.round(x*10)/10,wk=i=>r1(rate(i)*7),mo=i=>r1(rate(i)*30),yrE=i=>r1(hist()>=365?outIn(i,365):mo(i)*10);
 const dl=i=>{const r=rate(i);return r>0?Math.floor(qty(i)/r):null};
 const lowS=i=>qty(i)<=i.min&&(i.min>0||db.mv.some(m=>m.item===i.id));
 const nearS=i=>{const d=dl(i);return d!==null&&d<=21};
-const exS=i=>mo(i)>0&&qty(i)>12*mo(i);
+const exS=i=>mo(i)>0&&qty(i)>yrE(i);
 const dis=i=>{const d=(db.rqd||{})[i.id];return d!==undefined&&qty(i)<=d};
 const inRq=i=>!exS(i)&&((alert1(i)&&!dis(i))||(db.rq||[]).includes(i.id));
 const rqBtn=i=>exS(i)?'<span class="ex">تكفي سنة · لا إضافة</span>':inRq(i)?`<button class="b s" onclick="rqX('${i.id}')">إزالة من المتطلبات</button>`:`<button class="b s" onclick="rqT('${i.id}')">+ للمتطلبات</button>`;
@@ -3243,7 +3243,7 @@ function stock(){
 }
 function rqView(){
   const R=db.items.filter(inRq),Y=db.items.filter(exS);
-  return `<div class="card"><h2 class="wa">المتطلبات <span class="mu">${R.length+(db.rqx||[]).length}</span></h2>${R.map(i=>`<div class="row"><b>${esc(i.name)}</b><button class="b s" onclick="rqX('${i.id}')">إزالة</button></div>`).join('')}${(db.rqx||[]).map((n,k)=>`<div class="row"><b>${esc(n)}</b><button class="b s" onclick="rqDel(${k})">إزالة</button></div>`).join('')}<div class="row"><input id="rqn" placeholder="اسم مادة مطلوبة"><input id="rqq" placeholder="الكمية (اختياري)" style="max-width:130px"><button class="b" onclick="rqAdd()">+ إضافة</button></div>
+  return `<div class="card"><h2 class="wa">المتطلبات <span class="mu">${R.length+(db.rqx||[]).length}</span></h2>${R.map(i=>`<div class="row"><span><b>${esc(i.name)}</b> <span class="mu">${(db.rq||[]).includes(i.id)?'أُضيفت يدويًا':dl(i)!==null?'يبقى نحو '+(dl(i)<7?dl(i)+' أيام':Math.round(dl(i)/7)+' أسابيع ('+dl(i)+' يومًا)'):'تحت حد التنبيه ('+qty(i)+' '+i.u+')'}</span></span><button class="b s" onclick="rqX('${i.id}')">إزالة</button></div>`).join('')}${(db.rqx||[]).map((n,k)=>`<div class="row"><b>${esc(n)}</b><button class="b s" onclick="rqDel(${k})">إزالة</button></div>`).join('')}<div class="row"><input id="rqn" placeholder="اسم مادة مطلوبة"><input id="rqq" placeholder="الكمية (اختياري)" style="max-width:130px"><button class="b" onclick="rqAdd()">+ إضافة</button></div>
   <p><button class="b" onclick="rv.t='rq';rv.v='';go('rep')">تقرير المتطلبات (PDF)</button></p><div class="mu">تدخل المادة هنا تلقائيًا إذا نقصت أو بقي على نفادها ثلاثة أسابيع أو أقل. تستطيع إزالة أي مادة بزر «إزالة»، وإضافة أي مادة أخرى بالاسم والكمية قبل إرسال التقرير.</div></div>
   <div class="card"><h2 class="ex">تكفي لعام كامل — لا حاجة لإضافتها <span class="mu">${Y.length}</span></h2>${Y.map(i=>`<div class="row"><span>${esc(i.name)}</span><span class="ex">${qty(i)} ${i.u}</span></div>`).join('')||'<div class="mu">لا شيء.</div>'}${Y.length?`<p><button class="b s" onclick="rv.t='ys';rv.v='';go('rep')">تقرير للمسؤول (PDF)</button></p>`:''}</div>`;
 }
